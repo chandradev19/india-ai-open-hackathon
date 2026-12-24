@@ -19,8 +19,45 @@ const PROMPTS = [
 export default function AskAiPage() {
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
+  const [listening, setListening] = useState(false);
   const [turns, setTurns] = useState<QaTurn[]>([]);
   const [error, setError] = useState("");
+
+  const startVoice = () => {
+    const SpeechRec =
+      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
+        .SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setError("Voice input is not supported in this browser.");
+      return;
+    }
+    const rec = new SpeechRec() as {
+      lang: string;
+      interimResults: boolean;
+      onstart: () => void;
+      onend: () => void;
+      onerror: () => void;
+      onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+      start: () => void;
+    };
+    rec.lang = "en-US";
+    rec.interimResults = false;
+    rec.onstart = () => setListening(true);
+    rec.onend = () => setListening(false);
+    rec.onerror = () => {
+      setListening(false);
+      setError("Could not capture voice input.");
+    };
+    rec.onresult = (e) => {
+      const spoken = e.results?.[0]?.[0]?.transcript || "";
+      if (spoken) {
+        setQuestion(spoken);
+        ask(spoken);
+      }
+    };
+    rec.start();
+  };
 
   const ask = async (q: string) => {
     const trimmed = q.trim();
@@ -115,6 +152,20 @@ export default function AskAiPage() {
             maxLength={500}
             className="flex-1 bg-surface-container-low border border-outline-variant rounded-full px-gutter-lg py-3 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary"
           />
+          <button
+            type="button"
+            onClick={startVoice}
+            aria-label="Voice Ask the Match"
+            className={`tap-spring w-11 h-11 rounded-full border flex items-center justify-center transition-colors ${
+              listening
+                ? "bg-error text-on-error border-error animate-pulse"
+                : "bg-surface-container border-outline-variant text-on-surface-variant hover:text-primary"
+            }`}
+          >
+            <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
+              {listening ? "mic_off" : "mic"}
+            </span>
+          </button>
           <button
             type="submit"
             disabled={loading || !question.trim()}

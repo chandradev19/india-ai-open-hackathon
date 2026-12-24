@@ -8,17 +8,29 @@ export default function ScorecardPage() {
   const [match, setMatch] = useState<MatchData | null>(null);
   const [balls, setBalls] = useState<BallEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [offlineMode, setOfflineMode] = useState(false);
   const [activeInnings, setActiveInnings] = useState(1);
   const [filter, setFilter] = useState<"all" | "boundaries" | "wickets">("all");
 
   useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
     const load = async () => {
       try {
         const [m, bRes] = await Promise.all([api.getMatch("demo"), api.getBalls("demo", 0)]);
         setMatch(m);
         setBalls(bRes.balls);
+        setOfflineMode(false);
+        localStorage.setItem("krikbuzz_offline_scorecard", JSON.stringify({ match: m, balls: bRes.balls.slice(-60) }));
       } catch {
-        // ignore
+        const cached = localStorage.getItem("krikbuzz_offline_scorecard");
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          setMatch(parsed.match);
+          setBalls(parsed.balls || []);
+          setOfflineMode(true);
+        }
       } finally {
         setLoading(false);
       }
@@ -56,6 +68,7 @@ export default function ScorecardPage() {
         <div>
           <span className="font-label text-label-sm text-primary uppercase">
             {match ? `${match.team_a_code} VS ${match.team_b_code} · ${match.format}` : "LIVE SCORECARD"}
+            {offlineMode ? " · OFFLINE PWA SNAPSHOT" : ""}
           </span>
           <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface mt-1">
             Match Scorecard

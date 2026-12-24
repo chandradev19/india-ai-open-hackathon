@@ -469,3 +469,28 @@ async def answer_match_question(db: Session, match: Match, question: str) -> dic
             "total_balls_recorded": stats["total_balls_recorded"],
         },
     }
+
+
+def generate_innings_highlights(db: Session, match: Match, innings_number: int) -> list[str]:
+    """Generate 3 strictly grounded highlights from stored DB stats when an innings ends (G2)."""
+    stats = compute_match_stats(db, match)
+    inn = next((i for i in stats["innings"] if i["innings"] == innings_number), None)
+    if not inn:
+        return []
+
+    highlights = [
+        f"{inn['batting_team']} finished Innings {innings_number} on {inn['score']} in {inn['overs']} overs (RR {inn['run_rate']})."
+    ]
+    team_batters = [b for b in stats["all_batters"] if b["team"] == inn["batting_team"]]
+    if team_batters:
+        top_b = team_batters[0]
+        highlights.append(
+            f"Top scorer: {top_b['name']} with {top_b['runs']} off {top_b['balls']} balls ({top_b['fours']}x4, {top_b['sixes']}x6)."
+        )
+    team_bowlers = [bw for bw in stats["all_bowlers"] if bw["team"] != inn["batting_team"]]
+    if team_bowlers:
+        top_bw = team_bowlers[0]
+        highlights.append(
+            f"Pick of the bowlers: {top_bw['name']} ({top_bw['wickets']}/{top_bw['runs']} in {top_bw['overs']} ov)."
+        )
+    return highlights[:3]

@@ -23,6 +23,18 @@ export default function LiveMatchCentrePage() {
   const [balls, setBalls] = useState<BallEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [wicketAlerts, setWicketAlerts] = useState(false);
+  const [wicketToast, setWicketToast] = useState<string | null>(null);
+  const [inningsSummary, setInningsSummary] = useState<{ innings: number; highlights: string[] } | null>(null);
+
+  const toggleWicketAlerts = async () => {
+    if (!wicketAlerts && typeof window !== "undefined" && "Notification" in window) {
+      if (Notification.permission === "default") {
+        await Notification.requestPermission();
+      }
+    }
+    setWicketAlerts((v) => !v);
+  };
 
   const refreshMatch = useCallback(async () => {
     try {
@@ -39,20 +51,43 @@ export default function LiveMatchCentrePage() {
         const next = [...prev, ball];
         return next.length > 150 ? next.slice(-150) : next;
       });
+      if (ball.wicket) {
+        const msg = `WICKET! ${ball.batter} dismissed by ${ball.bowler} (${ball.totalRuns}/${ball.totalWickets})`;
+        setWicketToast(msg);
+        setTimeout(() => setWicketToast(null), 5000);
+        if (
+          wicketAlerts &&
+          typeof window !== "undefined" &&
+          "Notification" in window &&
+          Notification.permission === "granted"
+        ) {
+          new Notification("Krikbuzz Live · Wicket!", { body: msg });
+        }
+      }
       refreshMatch();
     },
-    [refreshMatch]
+    [refreshMatch, wicketAlerts]
   );
 
   const handleCommentaryUpdate = useCallback((seq: number, commentary: string) => {
     setBalls((prev) => prev.map((b) => (b.seq === seq ? { ...b, commentary } : b)));
   }, []);
 
+  const handleInningsSummary = useCallback((innings: number, highlights: string[]) => {
+    if (highlights.length > 0) {
+      setInningsSummary({ innings, highlights });
+    }
+  }, []);
+
   const { status: socketStatus, setLastSeq } = useMatchSocket({
     matchId,
     onBall: handleBall,
     onCommentaryUpdate: handleCommentaryUpdate,
-    onMatchReset: refreshMatch,
+    onInningsSummary: handleInningsSummary,
+    onMatchReset: () => {
+      setInningsSummary(null);
+      refreshMatch();
+    },
     onMatchStatus: refreshMatch,
   });
 
@@ -129,6 +164,20 @@ export default function LiveMatchCentrePage() {
         </div>
 
         <div className="flex items-center gap-gutter-sm">
+          <button
+            type="button"
+            onClick={toggleWicketAlerts}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-label text-label-sm transition-colors ${
+              wicketAlerts
+                ? "bg-primary text-on-primary border-primary"
+                : "bg-surface-container-low border-outline-variant text-on-surface-variant hover:text-on-surface"
+            }`}
+          >
+            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              {wicketAlerts ? "notifications_active" : "notifications"}
+            </span>
+            <span>{wicketAlerts ? "Wicket Alerts On" : "Wicket Alerts"}</span>
+          </button>
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant font-mono text-mono-sm text-on-surface">
             <span
               className={`w-2 h-2 rounded-full ${
@@ -149,6 +198,25 @@ export default function LiveMatchCentrePage() {
       </div>
 
       {/* Sub-Navigation Pills */}
+      {wicketToast && (
+        <div className="rounded-xl bg-error-container/80 border border-error px-gutter-lg py-3 flex items-center justify-between">
+          <span className="font-label text-label-md text-on-error-container">{wicketToast}</span>
+        </div>
+      )}
+
+      {inningsSummary && (
+        <div className="glass-surface border border-primary/50 rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+          <span className="font-label text-label-sm text-primary uppercase">
+            AI INNINGS {inningsSummary.innings} SUMMARY · 3 HIGHLIGHTS
+          </span>
+          <ul className="list-disc list-inside space-y-1 font-body text-body-md text-on-surface">
+            {inningsSummary.highlights.map((h, i) => (
+              <li key={i}>{h}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-gutter-sm">
         <Link
           href={`/match/${matchId}`}

@@ -13,6 +13,7 @@ interface UseMatchSocketOptions {
   onCommentaryUpdate?: (seq: number, commentary: string) => void;
   onChatMessage?: (msg: ChatMessageItem) => void;
   onLeaderboardUpdate?: (entries: LeaderboardEntry[]) => void;
+  onInningsSummary?: (innings: number, highlights: string[]) => void;
   onMatchReset?: () => void;
   onMatchStatus?: (data: { isSimulating: boolean; status: string; lastSeq: number }) => void;
 }
@@ -24,6 +25,7 @@ export function useMatchSocket({
   onCommentaryUpdate,
   onChatMessage,
   onLeaderboardUpdate,
+  onInningsSummary,
   onMatchReset,
   onMatchStatus,
 }: UseMatchSocketOptions) {
@@ -34,6 +36,7 @@ export function useMatchSocket({
     onCommentaryUpdate,
     onChatMessage,
     onLeaderboardUpdate,
+    onInningsSummary,
     onMatchReset,
     onMatchStatus,
   });
@@ -44,10 +47,11 @@ export function useMatchSocket({
       onCommentaryUpdate,
       onChatMessage,
       onLeaderboardUpdate,
+      onInningsSummary,
       onMatchReset,
       onMatchStatus,
     };
-  }, [onBall, onCommentaryUpdate, onChatMessage, onLeaderboardUpdate, onMatchReset, onMatchStatus]);
+  }, [onBall, onCommentaryUpdate, onChatMessage, onLeaderboardUpdate, onInningsSummary, onMatchReset, onMatchStatus]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -103,6 +107,8 @@ export function useMatchSocket({
             });
           } else if (data.type === "leaderboard_update") {
             callbacksRef.current.onLeaderboardUpdate?.(data.entries || []);
+          } else if (data.type === "innings_summary") {
+            callbacksRef.current.onInningsSummary?.(Number(data.innings || 1), data.highlights || []);
           } else if (data.type === "match_reset") {
             callbacksRef.current.onMatchReset?.();
           } else if (data.type === "match_status") {

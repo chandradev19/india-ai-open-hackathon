@@ -7,7 +7,7 @@ from typing import Optional
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.ai_service import fallback_commentary, generate_ai_commentary
+from app.ai_service import fallback_commentary, generate_ai_commentary, generate_innings_highlights
 from app.config import get_settings
 from app.database import SessionLocal
 from app.models import Ball, Innings, Match, Prediction
@@ -365,15 +365,24 @@ async def _enrich_commentary_async(ball_id: int, match_id: str, seq: int, event_
 
 
 async def emit_ball_and_broadcast(match_id: str, async_commentary: bool = True) -> Optional[dict]:
+    innings_highlights = None
     with SessionLocal() as db:
         match = db.get(Match, match_id)
         restarting = match is not None and match.status == "completed"
         ball, scored_count = generate_next_ball(db, match_id)
-        match_number = db.get(Match, match_id).match_number
+        current_match = db.get(Match, match_id)
+        match_number = current_match.match_number
         event = ball_to_event(ball)
         ball_id = ball.id
         seq = ball.seq
         leaderboard_payload = get_leaderboard_entries(db, match_id) if scored_count > 0 else None
+        if ball.innings_completed and current_match:
+            innings_highlights = {
+                "type": "innings_summary",
+                "matchId": match_id,
+                "innings": ball.innings,
+                "highlights": generate_innings_highlights(db, current_match, ball.innings),
+            }
 
     if restarting:
         await ws_manager.broadcast_event(
@@ -391,6 +400,9 @@ async def emit_ball_and_broadcast(match_id: str, async_commentary: bool = True) 
                 "entries": leaderboard_payload,
             },
         )
+
+    if innings_highlights is not None:
+        await ws_manager.broadcast_event(match_id, innings_highlights)
 
     if async_commentary:
         asyncio.create_task(_enrich_commentary_async(ball_id, match_id, seq, event))

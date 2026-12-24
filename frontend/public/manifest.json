@@ -1,0 +1,9 @@
+{
+  "name": "KRIKBUZZ LIVE",
+  "short_name": "Krikbuzz",
+  "description": "Real-Time Cricket Match Centre with AI",
+  "start_url": "/scorecard",
+  "display": "standalone",
+  "background_color": "#050914",
+  "theme_color": "#B8FF45"
+}

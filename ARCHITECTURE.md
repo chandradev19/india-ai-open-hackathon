@@ -48,3 +48,18 @@ flowchart LR
    - `predictions` enforces `UNIQUE (match_id, user_id, innings, over_number)` so each fan can submit only one prediction per over.
    - Scoring checks `is_scored = false` inside the transaction before awarding `10` (exact) or `3` (adjacent) points and updating `leaderboard`, guaranteeing no duplicate points even on retries.
    - `chat_messages` stores both approved and blocked messages (`is_blocked`, `moderation_reason`) so admins can audit moderation events while the public chat only displays approved messages.
+
+## Hackathon Walkthrough Q&A
+
+1. **How does a reconnecting fan get missed balls without duplicates or gaps?**
+   - Every delivery is persisted with a strictly increasing integer `seq` (`UNIQUE (match_id, seq)`).
+   - The client tracks `lastSeqRef` and reconnects to `/ws?matchId=demo&since={lastSeq}`.
+   - Inside `MatchWebSocketManager.connect()`, the server registers the client under its per-client `asyncio.Lock`, queries `Ball.seq > since ORDER BY seq ASC`, sends each missed ball while advancing `client.last_sent_seq`, emits `replay_complete`, and any concurrent `broadcast_ball(seq)` skips `seq <= client.last_sent_seq`—preventing both missed balls and duplicates.
+
+2. **How do we stop the AI from inventing statistics?**
+   - `POST /api/matches/{id}/ask` computes a deterministic `stats_snapshot` directly from PostgreSQL `balls` and `innings` rows (`compute_match_stats`).
+   - Both Gemini (`systemInstruction`) and the local `database_grounded_engine` are strictly constrained to that JSON snapshot and explicitly respond that information is unavailable for unstored data (e.g., weather, umpires, crowd).
+
+3. **What breaks first at 100,000 concurrent fans, and how do we scale?**
+   - **First bottleneck:** Single-process WebSocket fan-out + DB connection pool saturation (100k open sockets on one Uvicorn worker hits file-descriptor limits, event-loop serialization on `send_json`, and SQLite/Postgres connection limits).
+   - **Scaling path:** Horizontally scale stateless FastAPI WS pods behind a load balancer using **Redis Pub/Sub** (`G1`) so the simulator publishes once and each pod fans out to its local ~10k sockets; cache recent balls (`since` replay window) and `GET /api/matches/demo` in Redis; and put PgBouncer in front of PostgreSQL.

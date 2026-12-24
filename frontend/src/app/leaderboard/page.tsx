@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useMatchSocket } from "@/lib/useMatchSocket";
 import type { LeaderboardEntry } from "@/lib/types";
 
 const PODIUM_AVATARS = [
@@ -15,6 +16,16 @@ export default function LeaderboardPage() {
   const { user } = useAuth();
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const handleLeaderboardUpdate = useCallback((updated: LeaderboardEntry[]) => {
+    setEntries(updated);
+  }, []);
+
+  useMatchSocket({
+    matchId: "demo",
+    onBall: () => {},
+    onLeaderboardUpdate: handleLeaderboardUpdate,
+  });
 
   useEffect(() => {
     const load = async () => {
