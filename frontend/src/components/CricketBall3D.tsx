@@ -88,11 +88,20 @@ export function CricketBall3D({ className = "" }: { className?: string }) {
     const width = container.clientWidth || 380;
     const height = container.clientHeight || 380;
 
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      // Graceful fallback when WebGL is unavailable
+      container.innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:center;height:100%"><div style="width:210px;height:210px;border-radius:9999px;background:radial-gradient(circle at 32% 30%,#dc2626,#7f1d1d 68%,#3b0a0a);box-shadow:0 0 60px rgba(163,230,53,0.28),inset -18px -18px 36px rgba(0,0,0,0.65);border:2px dashed rgba(248,250,252,0.55)"></div></div>';
+      return;
+    }
+
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
     camera.position.z = 5.4;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     container.appendChild(renderer.domElement);

@@ -15,7 +15,14 @@ export function AiOrb3D({ size = 84 }: { size?: number }) {
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 20);
     camera.position.z = 3.2;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      container.innerHTML =
+        '<div style="width:100%;height:100%;border-radius:9999px;background:radial-gradient(circle at 35% 35%,rgba(163,230,53,0.7),rgba(56,189,248,0.25) 65%,transparent);border:1px solid rgba(56,189,248,0.5)"></div>';
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(size, size);
     container.appendChild(renderer.domElement);
