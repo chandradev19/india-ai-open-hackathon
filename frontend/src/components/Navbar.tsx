@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import { Radio, Shield, LogOut, User as UserIcon, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth-context";
@@ -46,13 +47,18 @@ export function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                  active
-                    ? "bg-card text-accent border border-accent/25"
-                    : "text-slate-300 hover:text-white hover:bg-surface"
+                className={`relative rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
+                  active ? "text-accent" : "text-slate-300 hover:text-white"
                 }`}
               >
-                {link.label}
+                {active && (
+                  <motion.span
+                    layoutId="active-nav-pill"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    className="absolute inset-0 rounded-xl bg-white/[0.08] border border-accent/35 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]"
+                  />
+                )}
+                <span className="relative z-10">{link.label}</span>
               </Link>
             );
           })}
