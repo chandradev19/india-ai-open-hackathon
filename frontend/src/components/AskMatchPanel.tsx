@@ -76,7 +76,7 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
                   key={s}
                   onClick={() => ask(s)}
                   disabled={loading}
-                  className="text-left rounded-xl border border-white/10 bg-card px-3.5 py-2 text-xs text-zinc-200 hover:border-accent/50 hover:bg-accent/10 transition"
+                  className="btn-liquid text-left rounded-xl px-3.5 py-2 text-xs text-zinc-100"
                 >
                   {s}
                 </button>
@@ -128,7 +128,7 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
           <button
             type="submit"
             disabled={loading || !question.trim()}
-            className="flex items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-[#08090B] hover:bg-green-400 disabled:opacity-50 transition"
+            className="btn-liquid-accent flex items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50"
             aria-label="Ask AI"
           >
             <Send className="h-4 w-4" />

@@ -80,7 +80,7 @@ export function Navbar() {
                   logout();
                   router.push("/");
                 }}
-                className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-sm text-slate-300 hover:text-white hover:border-white/25 transition"
+                className="btn-liquid flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-sm font-medium text-slate-200 hover:text-white"
               >
                 <LogOut className="h-4 w-4" />
                 Logout
@@ -90,13 +90,13 @@ export function Navbar() {
             <>
               <Link
                 href="/login"
-                className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-300 hover:text-white transition"
+                className="btn-liquid rounded-xl px-4 py-2 text-sm font-medium text-slate-200 hover:text-white"
               >
                 Login
               </Link>
               <Link
                 href="/signup"
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-[#06080F] hover:bg-lime-300 transition shadow-lime"
+                className="btn-liquid-accent rounded-xl px-4 py-2 text-sm font-bold"
               >
                 Sign Up
               </Link>

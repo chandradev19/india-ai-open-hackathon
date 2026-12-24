@@ -113,14 +113,16 @@ export function PredictionPanel({
                 <button
                   key={b.value}
                   onClick={() => setSelected(b.value)}
-                  className={`rounded-xl border p-3 text-center transition ${
+                  className={`rounded-xl p-3 text-center transition ${
                     active
-                      ? "border-accent bg-accent/15 text-white shadow-sm shadow-accent/20"
-                      : "border-white/10 bg-card text-zinc-300 hover:border-white/25"
+                      ? "btn-liquid-accent border-accent text-[#06080F]"
+                      : "btn-liquid text-zinc-200"
                   }`}
                 >
                   <p className="text-sm font-bold">{b.label}</p>
-                  <p className="text-[10px] text-zinc-400 mt-0.5">{b.hint}</p>
+                  <p className={`text-[10px] mt-0.5 ${active ? "text-[#06080F]/75 font-medium" : "text-zinc-400"}`}>
+                    {b.hint}
+                  </p>
                 </button>
               );
             })}
@@ -129,7 +131,7 @@ export function PredictionPanel({
           <button
             onClick={handleSubmit}
             disabled={submitting || targetOver >= match.max_overs}
-            className="w-full rounded-xl bg-accent py-2.5 text-sm font-semibold text-[#08090B] hover:bg-green-400 disabled:opacity-50 transition"
+            className="btn-liquid-accent w-full rounded-xl py-2.5 text-sm font-bold disabled:opacity-50"
           >
             {submitting ? "Submitting..." : `Lock Prediction (${selected}) for Over ${targetOver + 1}`}
           </button>

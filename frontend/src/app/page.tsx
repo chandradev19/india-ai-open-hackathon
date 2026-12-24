@@ -105,14 +105,14 @@ export default function HomePage() {
             <div className="hero-reveal flex flex-wrap items-center gap-3.5 pt-2">
               <Link
                 href="/matches"
-                className="inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3.5 text-sm font-bold text-[#06080F] hover:bg-lime-300 transition shadow-lime"
+                className="btn-liquid-accent inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold"
               >
                 Explore Live Matches
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/match/demo"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-surface px-6 py-3.5 text-sm font-semibold text-white hover:border-accent/45 transition"
+                className="btn-liquid inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-semibold text-white"
               >
                 Watch Demo Live
               </Link>
@@ -296,7 +296,7 @@ export default function HomePage() {
           </p>
           <Link
             href="/match/demo"
-            className="inline-flex items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-5 py-2.5 text-sm font-semibold text-accent hover:bg-accent/20 transition"
+            className="btn-liquid inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-semibold text-accent"
           >
             Try Ask the Match AI <ArrowRight className="h-4 w-4" />
           </Link>
@@ -316,13 +316,13 @@ export default function HomePage() {
           <div className="flex flex-wrap justify-center gap-3.5 pt-2">
             <Link
               href="/signup"
-              className="rounded-xl bg-accent px-7 py-3.5 text-sm font-bold text-[#06080F] hover:bg-lime-300 transition shadow-lime"
+              className="btn-liquid-accent rounded-2xl px-7 py-3.5 text-sm font-bold"
             >
               Create Free Fan Account
             </Link>
             <Link
               href="/match/demo"
-              className="rounded-xl border border-white/20 px-7 py-3.5 text-sm font-semibold text-white hover:border-white/40 transition"
+              className="btn-liquid rounded-2xl px-7 py-3.5 text-sm font-semibold text-white"
             >
               Enter Live Match
             </Link>

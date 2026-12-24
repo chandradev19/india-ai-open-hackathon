@@ -110,7 +110,7 @@ export function FanChatPanel({
             <button
               type="submit"
               disabled={sending || !text.trim()}
-              className="flex items-center justify-center rounded-xl bg-electric px-4 py-2 text-sm font-semibold text-[#08090B] hover:bg-sky-300 disabled:opacity-50 transition"
+              className="btn-liquid-electric flex items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50"
               aria-label="Send chat message"
             >
               <Send className="h-4 w-4" />

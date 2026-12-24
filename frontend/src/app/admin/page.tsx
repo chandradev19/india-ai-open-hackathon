@@ -137,35 +137,35 @@ export default function AdminDashboardPage() {
           <button
             disabled={busy}
             onClick={() => control("start")}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-[#08090B] hover:bg-green-400 disabled:opacity-50"
+            className="btn-liquid-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50"
           >
             <Play className="h-4 w-4" /> Start
           </button>
           <button
             disabled={busy}
             onClick={() => control("pause")}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-card px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 disabled:opacity-50"
+            className="btn-liquid inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
           >
             <Pause className="h-4 w-4" /> Pause
           </button>
           <button
             disabled={busy}
             onClick={() => control("step", 1)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-electric px-4 py-2 text-sm font-semibold text-[#08090B] hover:bg-sky-300 disabled:opacity-50"
+            className="btn-liquid-electric inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50"
           >
             <StepForward className="h-4 w-4" /> Step 1 Ball
           </button>
           <button
             disabled={busy}
             onClick={() => control("step", 6)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-electric/40 bg-electric/15 px-4 py-2 text-sm font-semibold text-electric hover:bg-electric/25 disabled:opacity-50"
+            className="btn-liquid inline-flex items-center gap-1.5 rounded-xl border-electric/40 px-4 py-2 text-sm font-semibold text-electric disabled:opacity-50"
           >
             <StepForward className="h-4 w-4" /> Simulate 1 Over
           </button>
           <button
             disabled={busy}
             onClick={() => control("reset")}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2 text-sm font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-50"
+            className="btn-liquid inline-flex items-center gap-1.5 rounded-xl border-red-500/40 px-4 py-2 text-sm font-semibold text-red-300 disabled:opacity-50"
           >
             <RotateCcw className="h-4 w-4" /> Reset Match
           </button>

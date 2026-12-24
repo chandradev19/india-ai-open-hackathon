@@ -269,7 +269,7 @@ export default function MatchCentrePage() {
                 onClick={() => setActiveSideTab("chat")}
                 className={`rounded-lg py-2 text-xs font-semibold transition ${
                   activeSideTab === "chat"
-                    ? "bg-electric text-[#08090B]"
+                    ? "btn-liquid-electric"
                     : "text-zinc-400 hover:text-white"
                 }`}
               >
@@ -279,7 +279,7 @@ export default function MatchCentrePage() {
                 onClick={() => setActiveSideTab("ask")}
                 className={`rounded-lg py-2 text-xs font-semibold transition ${
                   activeSideTab === "ask"
-                    ? "bg-accent text-[#08090B]"
+                    ? "btn-liquid-accent"
                     : "text-zinc-400 hover:text-white"
                 }`}
               >

@@ -88,7 +88,7 @@ export default function ProfilePage() {
         </div>
         <Link
           href="/match/demo"
-          className="rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-[#06080F] hover:bg-lime-300 transition shadow-lime"
+          className="btn-liquid-accent rounded-xl px-5 py-2.5 text-sm font-bold"
         >
           Make a Prediction
         </Link>

@@ -71,7 +71,7 @@ export default function LeaderboardPage() {
         </div>
         <Link
           href="/match/demo"
-          className="rounded-xl bg-accent px-4 py-2 text-sm font-bold text-[#06080F] hover:bg-lime-300 transition shadow-lime"
+          className="btn-liquid-accent rounded-xl px-4 py-2 text-sm font-bold"
         >
           Predict Next Over
         </Link>

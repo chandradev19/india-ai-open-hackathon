@@ -44,7 +44,7 @@ export default function LiveMatchesPage() {
         </div>
         <Link
           href="/leaderboard"
-          className="rounded-xl border border-white/15 bg-surface px-4 py-2 text-sm font-medium text-white hover:border-accent/40 transition"
+          className="btn-liquid rounded-xl px-4 py-2 text-sm font-medium text-white"
         >
           View Fan Leaderboard
         </Link>
