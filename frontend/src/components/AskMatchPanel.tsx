@@ -1,8 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { api, ApiError } from "@/lib/api";
 import { Bot, Send, Sparkles } from "lucide-react";
+
+const AiOrb3D = dynamic(
+  () => import("@/components/AiOrb3D").then((m) => m.AiOrb3D),
+  { ssr: false }
+);
 
 interface QaItem {
   id: number;
@@ -56,6 +62,7 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {items.length === 0 ? (
           <div className="space-y-3">
+            <AiOrb3D size={72} />
             <div className="flex items-start gap-2.5 rounded-xl bg-card/70 border border-white/5 p-3.5 text-xs text-zinc-300">
               <Bot className="h-4 w-4 text-accent shrink-0 mt-0.5" />
               <p>

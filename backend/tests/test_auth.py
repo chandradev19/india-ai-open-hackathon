@@ -18,6 +18,7 @@ def test_signup_login_and_duplicate_email(client):
     assert signup.status_code == 201
     body = signup.json()
     assert body["token_type"] == "bearer"
+    assert body["token"] == body["access_token"]
     assert body["user"]["role"] == "fan"
 
     dup = client.post(

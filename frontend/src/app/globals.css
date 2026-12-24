@@ -8,9 +8,31 @@
 
 html,
 body {
-  background-color: #08090b;
-  color: #f4f4f6;
+  background-color: #06080f;
+  color: #f8fafc;
   overflow-x: hidden;
+}
+
+/* Subtle cinematic ambient backdrop */
+.stadium-glow {
+  background-image:
+    radial-gradient(60% 45% at 50% 0%, rgba(163, 230, 53, 0.12), transparent 65%),
+    radial-gradient(45% 40% at 85% 20%, rgba(56, 189, 248, 0.10), transparent 60%),
+    radial-gradient(50% 50% at 15% 65%, rgba(15, 22, 41, 0.9), transparent 70%);
+}
+
+.glass-panel {
+  background: rgba(15, 22, 41, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.metallic-text {
+  background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 65%, #94a3b8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* Custom sleek scrollbars */
@@ -20,21 +42,21 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #111319;
+  background: #0c1222;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2b3040;
+  background: #283553;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3d4459;
+  background: #3b4d75;
 }
 
 @keyframes pulseLive {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(1.18); }
+  50% { opacity: 0.45; transform: scale(1.22); }
 }
 
 .live-dot {
@@ -54,4 +76,17 @@ body {
 
 .animate-ball {
   animation: slideInBall 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .animate-ball,
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

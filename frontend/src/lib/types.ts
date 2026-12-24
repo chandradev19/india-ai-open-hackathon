@@ -7,9 +7,34 @@ export interface User {
 }
 
 export interface AuthResponse {
+  token?: string;
   access_token: string;
   token_type: string;
   user: User;
+}
+
+export interface UserProfile {
+  user: User;
+  matchId: string;
+  rank: number | null;
+  totalPoints: number;
+  correctPredictions: number;
+  adjacentPredictions: number;
+  totalPredictions: number;
+  scoredPredictions: number;
+  accuracyPercent: number;
+  predictions: Array<{
+    id: number;
+    matchId: string;
+    innings: number;
+    over: number;
+    bucket: PredictionBucket;
+    actualRuns: number | null;
+    actualBucket: string | null;
+    pointsAwarded: number;
+    isScored: boolean;
+    createdAt: string;
+  }>;
 }
 
 export interface Innings {

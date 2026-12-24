@@ -14,39 +14,42 @@ export function Navbar() {
 
   const navLinks = [
     { href: "/", label: "Home" },
-    { href: "/match/demo", label: "Live Match" },
+    { href: "/matches", label: "Matches" },
+    { href: "/match/demo", label: "Live Centre" },
+    { href: "/leaderboard", label: "Leaderboard" },
+    ...(user ? [{ href: "/profile", label: "Profile" }] : []),
     ...(user?.role === "admin" ? [{ href: "/admin", label: "Admin" }] : []),
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#08090B]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#06080F]/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5 group">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/15 border border-accent/40 text-accent group-hover:bg-accent/25 transition">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/15 border border-accent/40 text-accent group-hover:shadow-lime transition">
             <Radio className="h-5 w-5" />
           </span>
           <div className="leading-tight">
-            <span className="text-lg font-bold tracking-tight text-white">
-              Krikbuzz <span className="text-accent">Live</span>
+            <span className="font-heading text-lg font-extrabold tracking-tight text-white">
+              KRIKBUZZ <span className="text-accent">LIVE</span>
             </span>
-            <p className="text-[10px] font-medium uppercase tracking-widest text-zinc-400">
+            <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-silver">
               AI Match Centre
             </p>
           </div>
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden md:flex items-center gap-1">
+        <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
           {navLinks.map((link) => {
             const active = pathname === link.href;
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`rounded-lg px-3.5 py-2 text-sm font-medium transition ${
+                className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
                   active
-                    ? "bg-card text-white border border-white/10"
-                    : "text-zinc-400 hover:text-white hover:bg-surface"
+                    ? "bg-card text-accent border border-accent/25"
+                    : "text-slate-300 hover:text-white hover:bg-surface"
                 }`}
               >
                 {link.label}
@@ -58,23 +61,26 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-3">
           {user ? (
             <>
-              <div className="flex items-center gap-2 rounded-full border border-white/10 bg-surface px-3 py-1.5 text-sm">
+              <Link
+                href="/profile"
+                className="flex items-center gap-2 rounded-full border border-white/10 bg-surface px-3 py-1.5 text-sm hover:border-accent/40 transition"
+              >
                 {user.role === "admin" ? (
                   <Shield className="h-3.5 w-3.5 text-electric" />
                 ) : (
                   <UserIcon className="h-3.5 w-3.5 text-accent" />
                 )}
-                <span className="text-zinc-200 font-medium">{user.name}</span>
-                <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-zinc-300">
+                <span className="text-slate-100 font-medium">{user.name}</span>
+                <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-slate-300">
                   {user.role}
                 </span>
-              </div>
+              </Link>
               <button
                 onClick={() => {
                   logout();
                   router.push("/");
                 }}
-                className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-sm text-zinc-300 hover:text-white hover:border-white/25 transition"
+                className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-sm text-slate-300 hover:text-white hover:border-white/25 transition"
               >
                 <LogOut className="h-4 w-4" />
                 Logout
@@ -84,13 +90,13 @@ export function Navbar() {
             <>
               <Link
                 href="/login"
-                className="rounded-lg px-3.5 py-2 text-sm font-medium text-zinc-300 hover:text-white transition"
+                className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-300 hover:text-white transition"
               >
                 Login
               </Link>
               <Link
                 href="/signup"
-                className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-[#08090B] hover:bg-green-400 transition shadow-sm shadow-accent/20"
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-[#06080F] hover:bg-lime-300 transition shadow-lime"
               >
                 Sign Up
               </Link>
@@ -101,7 +107,7 @@ export function Navbar() {
         {/* Mobile menu toggle */}
         <button
           onClick={() => setOpen((v) => !v)}
-          className="md:hidden rounded-lg p-2 text-zinc-300 hover:bg-surface"
+          className="md:hidden rounded-lg p-2 text-slate-300 hover:bg-surface"
           aria-label="Toggle Menu"
         >
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -110,13 +116,13 @@ export function Navbar() {
 
       {/* Mobile menu */}
       {open && (
-        <div className="md:hidden border-t border-white/10 bg-surface px-4 py-3 space-y-2">
+        <div className="md:hidden border-t border-white/10 bg-navy px-4 py-3 space-y-2">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               onClick={() => setOpen(false)}
-              className="block rounded-lg px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-card"
+              className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-200 hover:bg-card"
             >
               {link.label}
             </Link>
@@ -129,7 +135,7 @@ export function Navbar() {
                   setOpen(false);
                   router.push("/");
                 }}
-                className="flex items-center justify-center gap-2 rounded-lg border border-white/10 py-2 text-sm text-zinc-200"
+                className="flex items-center justify-center gap-2 rounded-lg border border-white/10 py-2 text-sm text-slate-200"
               >
                 <LogOut className="h-4 w-4" /> Logout ({user.name})
               </button>
@@ -138,14 +144,14 @@ export function Navbar() {
                 <Link
                   href="/login"
                   onClick={() => setOpen(false)}
-                  className="flex-1 rounded-lg border border-white/10 py-2 text-center text-sm text-zinc-200"
+                  className="flex-1 rounded-lg border border-white/10 py-2 text-center text-sm text-slate-200"
                 >
                   Login
                 </Link>
                 <Link
                   href="/signup"
                   onClick={() => setOpen(false)}
-                  className="flex-1 rounded-lg bg-accent py-2 text-center text-sm font-semibold text-[#08090B]"
+                  className="flex-1 rounded-lg bg-accent py-2 text-center text-sm font-bold text-[#06080F]"
                 >
                   Sign Up
                 </Link>

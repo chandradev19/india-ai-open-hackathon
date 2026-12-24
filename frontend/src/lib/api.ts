@@ -8,6 +8,7 @@ import type {
   PredictionBucket,
   PredictionRecord,
   User,
+  UserProfile,
 } from "./types";
 
 export const API_BASE =
@@ -78,6 +79,9 @@ export const api = {
 
   me: (token: string) => request<User>("/api/auth/me", {}, token),
 
+  profile: (token: string, matchId = "demo") =>
+    request<UserProfile>(`/api/auth/profile?match_id=${encodeURIComponent(matchId)}`, {}, token),
+
   getMatches: () => request<MatchData[]>("/api/matches"),
 
   getMatch: (matchId: string) => request<MatchData>(`/api/matches/${encodeURIComponent(matchId)}`),
@@ -118,12 +122,12 @@ export const api = {
       `/api/matches/${encodeURIComponent(matchId)}/chat`
     ),
 
-  postChat: (matchId: string, message: string, token: string) =>
+  postChat: (matchId: string, text: string, token: string) =>
     request<ChatMessageItem>(
       `/api/matches/${encodeURIComponent(matchId)}/chat`,
       {
         method: "POST",
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({ text, message: text }),
       },
       token
     ),

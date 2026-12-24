@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 
 # ---------- Health ----------
@@ -37,6 +37,7 @@ class UserOut(BaseModel):
 
 
 class AuthResponse(BaseModel):
+    token: str
     access_token: str
     token_type: str = "bearer"
     user: UserOut
@@ -168,7 +169,17 @@ class LeaderboardResponse(BaseModel):
 
 # ---------- Chat ----------
 class ChatCreate(BaseModel):
-    message: str = Field(..., min_length=1, max_length=500)
+    text: Optional[str] = Field(default=None, max_length=500)
+    message: Optional[str] = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def require_text_or_message(self):
+        content = (self.text or self.message or "").strip()
+        if not content:
+            raise ValueError("Either 'text' or 'message' is required.")
+        self.text = content
+        self.message = content
+        return self
 
 
 class ChatMessageOut(BaseModel):

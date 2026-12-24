@@ -47,7 +47,7 @@ def test_chat_moderation_blocks_abuse_with_422(client):
     tok = signup_and_token(client, "Chat Fan", "chatfan@example.com")
     ok = client.post(
         "/api/matches/demo/chat",
-        json={"message": "What a cover drive from Kohli!"},
+        json={"text": "What a cover drive from Kohli!"},
         headers={"Authorization": f"Bearer {tok}"},
     )
     assert ok.status_code == 201

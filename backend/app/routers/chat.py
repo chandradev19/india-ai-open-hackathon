@@ -65,7 +65,7 @@ async def post_chat_message(
             headers={"Retry-After": str(round(retry_after, 1))},
         )
 
-    text = payload.message.strip()
+    text = (payload.text or payload.message or "").strip()
     is_blocked, reason = await moderate_chat_message(text)
     if is_blocked:
         # Log blocked attempt for admin moderation visibility
