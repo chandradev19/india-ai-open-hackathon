@@ -63,8 +63,15 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    setTransitioning(false);
+  }, [pathname]);
+
+  useEffect(() => {
     if (isAuthPage) return;
     requestAnimationFrame(() => snapLensTo(activeIndex, true));
+    if (typeof document !== "undefined" && "fonts" in document) {
+      document.fonts.ready.then(() => snapLensTo(activeIndex, false));
+    }
     const onResize = () => snapLensTo(activeIndex, false);
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -95,8 +102,8 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
       setTransitioning(true);
       setTimeout(() => {
         router.push(href);
-        setTimeout(() => setTransitioning(false), 180);
-      }, 180);
+        setTimeout(() => setTransitioning(false), 300);
+      }, 150);
     },
     [pathname, router]
   );

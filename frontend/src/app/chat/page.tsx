@@ -16,6 +16,7 @@ const CHAT_AVATARS = [
 export default function FanChatPage() {
   const { user, token } = useAuth();
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -35,7 +36,8 @@ export default function FanChatPage() {
     api
       .getChat("demo")
       .then((res) => setMessages(res.messages))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
@@ -80,7 +82,11 @@ export default function FanChatPage() {
       {/* Chat Panel */}
       <div className="glass-surface border border-outline-variant rounded-xl p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
         <div className="flex flex-col gap-gutter-md max-h-[420px] overflow-y-auto pr-1">
-          {messages.length === 0 ? (
+          {loading ? (
+            <p className="py-12 text-center font-body text-body-md text-on-surface-variant">
+              Loading match room chat...
+            </p>
+          ) : messages.length === 0 ? (
             <p className="py-12 text-center font-body text-body-md text-on-surface-variant">
               Be the first fan to start the match conversation!
             </p>

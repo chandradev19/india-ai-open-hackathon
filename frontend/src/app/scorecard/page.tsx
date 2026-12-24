@@ -7,6 +7,7 @@ import type { BallEvent, MatchData } from "@/lib/types";
 export default function ScorecardPage() {
   const [match, setMatch] = useState<MatchData | null>(null);
   const [balls, setBalls] = useState<BallEvent[]>([]);
+  const [loading, setLoading] = useState(true);
   const [activeInnings, setActiveInnings] = useState(1);
   const [filter, setFilter] = useState<"all" | "boundaries" | "wickets">("all");
 
@@ -18,12 +19,23 @@ export default function ScorecardPage() {
         setBalls(bRes.balls);
       } catch {
         // ignore
+      } finally {
+        setLoading(false);
       }
     };
     load();
     const timer = setInterval(load, 5000);
     return () => clearInterval(timer);
   }, []);
+
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-gutter-xl animate-pulse">
+        <div className="h-24 rounded-xl glass-surface border border-outline-variant" />
+        <div className="h-64 rounded-xl glass-surface border border-outline-variant" />
+      </div>
+    );
+  }
 
   const inn = match?.innings.find((i) => i.innings_number === activeInnings) || match?.innings[0];
   const batters = match?.batting_stats.filter((b) => !inn || b.team === inn.batting_team) || [];

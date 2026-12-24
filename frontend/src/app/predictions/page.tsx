@@ -17,6 +17,7 @@ export default function PredictAndPlayPage() {
   const { user, token } = useAuth();
   const [match, setMatch] = useState<MatchData | null>(null);
   const [myPredictions, setMyPredictions] = useState<PredictionRecord[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<PredictionBucket>("6-10");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -57,12 +58,21 @@ export default function PredictAndPlayPage() {
   });
 
   useEffect(() => {
-    refreshMatch();
+    refreshMatch().finally(() => setLoading(false));
   }, [refreshMatch]);
 
   useEffect(() => {
     refreshPreds();
   }, [refreshPreds]);
+
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-gutter-xl animate-pulse">
+        <div className="h-24 rounded-xl glass-surface border border-outline-variant" />
+        <div className="h-72 rounded-xl glass-surface border border-outline-variant" />
+      </div>
+    );
+  }
 
   const targetOver = match?.next_predictable_over ?? 0;
   const currentInnings = match?.current_innings ?? 1;
