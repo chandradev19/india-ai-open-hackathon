@@ -3,45 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import * as THREE from "three";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError } from "@/lib/api";
-
-function createPhotoBallTexture(img: HTMLImageElement): THREE.CanvasTexture {
-  const tw = 1024;
-  const th = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = tw;
-  canvas.height = th;
-  const ctx = canvas.getContext("2d")!;
-
-  // True source ball coordinates in image_1.png (1376x768)
-  const iw = img.naturalWidth || 1376;
-  const ih = img.naturalHeight || 768;
-  const cx = 0.344 * iw;
-  const cy = 0.652 * ih;
-  const r = 0.146 * ih;
-
-  // Unwrap the circular photo ball onto a seamless 360° equirectangular texture
-  // Front half (0..tw/2) maps left-to-right across the ball; back half (tw/2..tw) mirrors seamlessly so the seam loops 360° without jumping
-  for (let x = 0; x < tw; x++) {
-    const phase = (x / tw) * Math.PI * 2; // 0..2pi
-    // Map longitude smoothly into [-0.78, +0.78] of the photographed ball face
-    const u = Math.sin(phase) * 0.78;
-    const srcX = cx + u * r;
-    const colChord = Math.sqrt(Math.max(0.08, 1 - u * u));
-    const sy = cy - r * colChord * 0.92;
-    const sh = r * 2 * colChord * 0.92;
-
-    ctx.drawImage(img, srcX - 1, sy, 2.5, sh, x, 0, 1.5, th);
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.needsUpdate = true;
-  return tex;
-}
 
 export function AuthExperience({ initialMode = "login" }: { initialMode?: "login" | "signup" }) {
   const { login, signup } = useAuth();
@@ -57,8 +20,6 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
 
   const cardRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const ballMountRef = useRef<HTMLDivElement>(null);
-  const bgImgRef = useRef<HTMLImageElement>(null);
 
   // 3D Card Interactive Pointer Tilt & Specular Sheen
   useEffect(() => {
@@ -91,11 +52,10 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
     };
   }, []);
 
-  // True 3D WebGL Revolving Cricket Ball + Soil Flecks & Mist Motes
+  // Atmospheric Soil Flecks & Mist Motes Overlay
   useEffect(() => {
     const pCanvas = canvasRef.current;
-    const ballMount = ballMountRef.current;
-    if (!pCanvas || !ballMount) return;
+    if (!pCanvas) return;
     const ctx = pCanvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
@@ -104,48 +64,6 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
     let h = 0;
     let dpr = 1;
     let rafId = 0;
-
-    // Initialize Three.js WebGL sphere mapped with the EXACT photo ball from image_1.png
-    let renderer: THREE.WebGLRenderer | null = null;
-    let scene: THREE.Scene | null = null;
-    let camera: THREE.PerspectiveCamera | null = null;
-    let ballMesh: THREE.Mesh | null = null;
-    let photoTex: THREE.CanvasTexture | null = null;
-
-    const initBallFromImage = () => {
-      const img = bgImgRef.current;
-      if (!img || !img.complete || img.naturalWidth === 0 || ballMesh) return;
-      try {
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        scene = new THREE.Scene();
-        camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
-        camera.position.z = 3.5;
-
-        // Subtle ambient + directional light preserving the exact photo shading
-        const ambient = new THREE.AmbientLight(0xffffff, 1.35);
-        scene.add(ambient);
-
-        const floodlight = new THREE.DirectionalLight(0xffffff, 0.65);
-        floodlight.position.set(2.5, 2.5, 3.0);
-        scene.add(floodlight);
-
-        photoTex = createPhotoBallTexture(img);
-        const geo = new THREE.SphereGeometry(1, 64, 64);
-        const mat = new THREE.MeshStandardMaterial({
-          map: photoTex,
-          roughness: 0.55,
-          metalness: 0.05,
-        });
-        ballMesh = new THREE.Mesh(geo, mat);
-        scene.add(ballMesh);
-
-        ballMount.appendChild(renderer.domElement);
-        resize();
-      } catch {
-        renderer = null;
-      }
-    };
 
     const getBallScreenMetrics = (vw: number, vh: number) => {
       const imgAspect = 1376 / 768;
@@ -165,23 +83,8 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
       pCanvas.width = w * dpr;
       pCanvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      if (renderer && ballMount) {
-        const m = getBallScreenMetrics(w, h);
-        const size = Math.max(24, Math.round(m.radius * 2));
-        ballMount.style.width = `${size}px`;
-        ballMount.style.height = `${size}px`;
-        ballMount.style.left = `${Math.round(m.cx - m.radius)}px`;
-        ballMount.style.top = `${Math.round(m.cy - m.radius)}px`;
-        renderer.setSize(size, size);
-      }
     };
     resize();
-    initBallFromImage();
-    const imgEl = bgImgRef.current;
-    if (imgEl && !imgEl.complete) {
-      imgEl.addEventListener("load", initBallFromImage);
-    }
     window.addEventListener("resize", resize);
 
     const soilFlecks = Array.from({ length: 85 }, (_, i) => ({
@@ -210,23 +113,6 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
       const m = getBallScreenMetrics(w, h);
       const ballX = m.cx;
       const ballY = m.cy;
-      const ballR = m.radius;
-
-      // Subtle atmospheric stadium glow behind the ball
-      const glow = ctx.createRadialGradient(ballX, ballY, ballR * 0.4, ballX, ballY, ballR * 2.8);
-      glow.addColorStop(0, "rgba(184, 255, 69, 0.07)");
-      glow.addColorStop(0.45, "rgba(175, 200, 225, 0.06)");
-      glow.addColorStop(1, "rgba(5, 9, 20, 0)");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, w, h);
-
-      // True 360° continuous seam rotation on WebGL sphere using the exact image ball
-      if (renderer && scene && camera && ballMesh) {
-        if (!prefersReduced) {
-          ballMesh.rotation.y += 0.016;
-        }
-        renderer.render(scene, camera);
-      }
 
       for (let i = 0; i < soilFlecks.length; i++) {
         const p = soilFlecks[i];
@@ -269,22 +155,6 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
-      if (imgEl) {
-        imgEl.removeEventListener("load", initBallFromImage);
-      }
-      if (photoTex) {
-        photoTex.dispose();
-      }
-      if (ballMesh) {
-        ballMesh.geometry.dispose();
-        (ballMesh.material as THREE.Material).dispose();
-      }
-      if (renderer) {
-        renderer.dispose();
-        if (renderer.domElement.parentNode === ballMount) {
-          ballMount.removeChild(renderer.domElement);
-        }
-      }
     };
   }, []);
 
@@ -321,20 +191,10 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
       {/* Full-Screen Continuous Looping Realistic Release Background */}
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-surface">
         <img
-          ref={bgImgRef}
           src="/images/auth/image_1.png"
           alt=""
           aria-hidden="true"
           className="w-full h-full object-cover object-center opacity-100"
-        />
-        <div
-          ref={ballMountRef}
-          className="absolute rounded-full overflow-hidden pointer-events-none"
-          style={{
-            WebkitMaskImage: "radial-gradient(circle, rgba(0,0,0,1) 76%, rgba(0,0,0,0) 100%)",
-            maskImage: "radial-gradient(circle, rgba(0,0,0,1) 76%, rgba(0,0,0,0) 100%)",
-          }}
-          aria-hidden="true"
         />
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block" aria-hidden="true" />
         <div className="absolute inset-0 bg-gradient-to-b from-surface/35 via-surface/5 to-surface/75" />
