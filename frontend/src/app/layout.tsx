@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Inter, Manrope, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
-import { Navbar } from "@/components/Navbar";
+import { AppChrome } from "@/components/AppChrome";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -24,39 +23,26 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "KRIKBUZZ LIVE – The Game Never Stops",
+  title: "KRIKBUZZ LIVE — Liquid Glass Experience",
   description:
-    "AI-powered real-time cricket match centre with live WebSocket scores, 3D stadium visuals, over-by-over predictions, fan leaderboard, moderated chat, and Ask the Match AI.",
+    "Watch every delivery, lock your over prediction, and glide between live match views with fluid glass precision.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${manrope.variable} ${spaceGrotesk.variable}`}
+      className={`dark ${inter.variable} ${manrope.variable} ${spaceGrotesk.variable}`}
     >
-      <body className="font-sans antialiased bg-[#06080F] text-slate-100 min-h-screen flex flex-col stadium-glow">
+      <head>
+        <link
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
         <AuthProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <footer className="border-t border-white/10 bg-[#0C1222]/80 backdrop-blur-md pb-20 md:pb-0">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-silver">
-              <div>
-                <p className="font-heading font-bold text-white tracking-wide">
-                  KRIKBUZZ <span className="text-accent">LIVE</span>
-                </p>
-                <p className="mt-0.5 text-slate-400">
-                  Real-Time Cricket Match Centre • FastAPI WebSockets, PostgreSQL &amp; Gemini AI
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-5 text-slate-400">
-                <Link href="/matches" className="hover:text-accent transition">Matches</Link>
-                <Link href="/match/demo" className="hover:text-accent transition">Live Centre</Link>
-                <Link href="/leaderboard" className="hover:text-accent transition">Leaderboard</Link>
-                <Link href="/profile" className="hover:text-accent transition">Profile</Link>
-              </div>
-            </div>
-          </footer>
+          <AppChrome>{children}</AppChrome>
         </AuthProvider>
       </body>
     </html>

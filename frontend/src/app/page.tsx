@@ -1,69 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
-import { motion } from "framer-motion";
-import gsap from "gsap";
 import { api } from "@/lib/api";
-import type { LeaderboardEntry, MatchData } from "@/lib/types";
-import { MatchStatusBadge } from "@/components/MatchStatusBadge";
-import {
-  ArrowRight,
-  Eye,
-  Radio,
-  Sparkles,
-  Target,
-  Trophy,
-  Zap,
-} from "lucide-react";
-
-const CricketBall3D = dynamic(
-  () => import("@/components/CricketBall3D").then((m) => m.CricketBall3D),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="w-full h-[320px] sm:h-[380px] lg:h-[430px] flex items-center justify-center">
-        <div className="h-44 w-44 rounded-full border border-accent/25 bg-accent/5 animate-pulse" />
-      </div>
-    ),
-  }
-);
-
-const AiOrb3D = dynamic(
-  () => import("@/components/AiOrb3D").then((m) => m.AiOrb3D),
-  { ssr: false }
-);
+import type { MatchData } from "@/lib/types";
 
 export default function HomePage() {
-  const heroRef = useRef<HTMLDivElement>(null);
   const [match, setMatch] = useState<MatchData | null>(null);
-  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      gsap.from(".hero-reveal", {
-        y: 28,
-        opacity: 0,
-        duration: 0.75,
-        stagger: 0.1,
-        ease: "power3.out",
-      });
-    }, heroRef);
-    return () => ctx.revert();
-  }, []);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const [matches, lb] = await Promise.all([
-          api.getMatches(),
-          api.getLeaderboard("demo"),
-        ]);
-        const demo = matches.find((m) => m.id === "demo") || matches[0] || null;
-        setMatch(demo);
-        setLeaderboard(lb.entries.slice(0, 5));
+        const m = await api.getMatch("demo");
+        setMatch(m);
       } catch {
         // backend may still be starting
       }
@@ -77,258 +26,140 @@ export default function HomePage() {
     match?.innings.find((i) => i.innings_number === match.current_innings) ||
     match?.innings[0];
 
-  return (
-    <div className="overflow-hidden">
-      {/* HERO SECTION */}
-      <section
-        ref={heroRef}
-        className="relative mx-auto max-w-7xl px-4 sm:px-6 pt-12 pb-16 lg:pt-16 lg:pb-24"
-      >
-        <div className="grid gap-10 lg:grid-cols-12 items-center">
-          <div className="lg:col-span-7 space-y-6">
-            <div className="hero-reveal inline-flex items-center gap-2 rounded-full border border-accent/35 bg-accent/10 px-4 py-1.5 text-xs font-semibold text-accent">
-              <Radio className="h-3.5 w-3.5" />
-              AI-POWERED REAL-TIME CRICKET MATCH CENTRE
-            </div>
+  const scoreStr = currInn ? `${currInn.total_runs}/${currInn.wickets}` : "0/0";
+  const oversStr = currInn ? `${currInn.overs_display}` : "0.0";
+  const nextOver = (match?.next_predictable_over ?? 0) + 1;
+  const topScorer = match?.batting_stats?.[0];
 
-            <h1 className="hero-reveal font-heading text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.03]">
-              <span className="metallic-text">THE GAME</span>
-              <br />
-              <span className="text-accent">NEVER STOPS.</span>
+  return (
+    <section className="flex flex-col gap-gutter-xl">
+      {/* Minimal iPhone-Grade Glass Hero (Exact Stitch Liquid Glass Spec) */}
+      <div className="relative rounded-xl overflow-hidden border border-outline-variant min-h-[540px] flex items-center p-gutter-lg md:p-gutter-xl">
+        <img
+          src="/images/home/image_1.png"
+          alt="Night cricket stadium under floodlights"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-80"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-surface via-surface/80 to-surface/25" />
+        <div className="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-surface/55" />
+
+        <div className="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div className="lg:col-span-7 flex flex-col items-start gap-gutter-lg">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/40 font-label text-label-sm uppercase">
+              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" aria-hidden="true" />
+              <span>
+                LIVE · {match ? `${match.team_a_code} VS ${match.team_b_code}` : "IND VS AUS"} ·{" "}
+                {match?.venue?.split(",")[0] || "MCG"}
+              </span>
+            </span>
+
+            <h1 className="font-display text-display-xl-mobile md:text-display-xl text-on-surface text-balance">
+              THE GAME NEVER STOPS.
             </h1>
 
-            <p className="hero-reveal max-w-xl text-base sm:text-lg text-silver leading-relaxed">
-              Watch every delivery live over native WebSockets, predict runs in the next over,
-              climb the fan leaderboard, and interrogate live match statistics with Krikbuzz AI.
+            <p className="font-body text-body-lg text-on-surface-variant max-w-prose text-pretty">
+              Watch every delivery, lock your over prediction, and glide between live match views with
+              fluid glass precision.
             </p>
 
-            <div className="hero-reveal flex flex-wrap items-center gap-3.5 pt-2">
-              <Link
-                href="/matches"
-                className="btn-liquid-accent inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold"
-              >
-                Explore Live Matches
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+            <div className="flex flex-wrap items-center gap-gutter-md">
               <Link
                 href="/match/demo"
-                className="btn-liquid inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-semibold text-white"
+                className="tap-spring inline-flex items-center gap-gutter-sm px-gutter-lg py-3.5 rounded-full bg-primary text-on-primary font-label text-label-lg uppercase"
               >
-                Watch Demo Live
+                <span>WATCH LIVE</span>
+                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  arrow_forward
+                </span>
+              </Link>
+              <Link
+                href="/predictions"
+                className="tap-spring glass-surface inline-flex items-center gap-gutter-sm px-gutter-lg py-3.5 rounded-full border border-outline-variant text-on-surface font-label text-label-lg uppercase hover:border-primary"
+              >
+                <span>PREDICT OVER {nextOver}</span>
               </Link>
             </div>
           </div>
 
-          <div className="lg:col-span-5 relative">
-            <div className="pointer-events-none absolute inset-0 rounded-full bg-accent/10 blur-3xl" />
-            <CricketBall3D />
+          {/* Floating Glass 3D Ball Card */}
+          <div className="hidden lg:flex lg:col-span-5 justify-end">
+            <div className="glass-surface border border-outline-variant rounded-xl p-gutter-lg flex flex-col items-center gap-gutter-md animate-float-ball">
+              <img
+                src="/images/home/image_2.png"
+                alt="3D cricket ball"
+                className="w-48 h-48 rounded-full object-cover border border-outline-variant"
+              />
+              <div className="flex items-center gap-gutter-sm">
+                <span className="w-2 h-2 rounded-full bg-primary" aria-hidden="true" />
+                <span className="font-mono text-mono-sm text-on-surface tabular-nums">
+                  144.8 KM/H · SEAM 12°
+                </span>
+              </div>
+            </div>
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* LIVE MATCH PREVIEW */}
-      <motion.section
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.55 }}
-        className="mx-auto max-w-7xl px-4 sm:px-6 pb-20"
-      >
+      {/* Minimal Glass Quick Bento */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
         <Link
           href="/match/demo"
-          className="apple-card block rounded-3xl p-6 sm:p-8 hover:border-accent/45 hover:shadow-lime transition group"
+          className="tap-spring glass-surface border border-outline-variant rounded-xl p-gutter-lg text-left flex flex-col gap-gutter-sm hover:border-primary"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-white/10">
-            <div className="flex items-center gap-3">
-              <MatchStatusBadge status={match?.status === "completed" ? "completed" : "live"} />
-              <span className="text-xs uppercase tracking-wider text-silver">
-                {match?.series || "Krikbuzz Live Champions Trophy"}
-              </span>
-            </div>
-            <span className="font-score text-xs text-silver flex items-center gap-1.5">
-              <Zap className="h-3.5 w-3.5 text-accent" />
-              Seq #{match?.last_seq ?? 0} • 3s/ball live feed
+          <div className="flex items-center justify-between">
+            <span className="font-label text-label-sm text-primary uppercase">Live Score</span>
+            <span className="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">
+              live_tv
             </span>
           </div>
-
-          <div className="mt-6 grid gap-6 md:grid-cols-12 items-center">
-            <div className="md:col-span-7">
-              <h2 className="font-heading text-2xl sm:text-3xl font-bold text-white group-hover:text-accent transition">
-                {match?.title || "India vs Australia – Live T20"}
-              </h2>
-              <p className="text-sm text-silver mt-1">
-                {match?.venue || "M. Chinnaswamy Stadium, Bengaluru"}
-              </p>
-            </div>
-            <div className="md:col-span-5 flex items-center justify-between md:justify-end gap-6 font-score">
-              <div className="text-left md:text-right">
-                <p className="text-xs uppercase tracking-wider text-accent">
-                  {currInn ? currInn.batting_team : "India"}
-                </p>
-                <p className="text-4xl sm:text-5xl font-extrabold tabular-nums text-white">
-                  {currInn ? `${currInn.total_runs}/${currInn.wickets}` : "0/0"}
-                </p>
-                <p className="text-xs text-silver mt-1">
-                  {currInn ? `${currInn.overs_display} ov • CRR ${currInn.run_rate}` : "0.0 ov"}
-                </p>
-              </div>
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent text-[#06080F] group-hover:translate-x-1 transition">
-                <ArrowRight className="h-5 w-5" />
-              </span>
-            </div>
-          </div>
+          <span className="font-mono text-display-md-mobile md:text-display-md text-on-surface tabular-nums">
+            {scoreStr}
+          </span>
+          <span className="font-body text-body-md text-on-surface-variant">
+            {currInn
+              ? `${currInn.batting_team} · ${oversStr} overs · CRR ${currInn.run_rate}`
+              : "Live WebSocket feed active"}
+          </span>
         </Link>
-      </motion.section>
 
-      {/* WATCH • PREDICT • COMPETE */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 space-y-8">
-        <div className="text-center max-w-2xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-accent">
-            Built for Fans
-          </p>
-          <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-white mt-2">
-            Watch. Predict. Compete.
-          </h2>
-        </div>
-
-        <div className="grid gap-6 md:grid-cols-3">
-          {[
-            {
-              icon: Eye,
-              title: "Watch Live",
-              desc: "Sub-second WebSocket deliveries with automatic sequence replay so you never miss a ball.",
-              accent: "text-accent",
-            },
-            {
-              icon: Target,
-              title: "Predict Overs",
-              desc: "Pick 0–5, 6–10, or 11+ runs before the over begins. Backend-locked with automatic scoring.",
-              accent: "text-electric",
-            },
-            {
-              icon: Trophy,
-              title: "Compete Globally",
-              desc: "Earn 10 points for exact hits and 3 for adjacent buckets. Rise up the animated podium.",
-              accent: "text-amber-400",
-            },
-          ].map((item, idx) => (
-            <motion.div
-              key={item.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ delay: idx * 0.1, duration: 0.45 }}
-              className="apple-card rounded-3xl p-7"
-            >
-              <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-card border border-white/10">
-                <item.icon className={`h-6 w-6 ${item.accent}`} />
-              </span>
-              <h3 className="font-heading text-xl font-bold text-white mt-5">{item.title}</h3>
-              <p className="text-sm text-silver mt-2 leading-relaxed">{item.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* LEADERBOARD PREVIEW + AI INTRO */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 pb-20 grid gap-6 lg:grid-cols-12">
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5 }}
-          className="lg:col-span-6 rounded-3xl glass-panel p-7 flex flex-col justify-between"
+        <Link
+          href="/predictions"
+          className="tap-spring glass-surface border border-outline-variant rounded-xl p-gutter-lg text-left flex flex-col gap-gutter-sm hover:border-primary"
         >
-          <div>
-            <div className="flex items-center justify-between mb-5">
-              <div className="flex items-center gap-2">
-                <Trophy className="h-5 w-5 text-accent" />
-                <h2 className="font-heading text-xl font-bold text-white">Leaderboard Preview</h2>
-              </div>
-              <Link href="/leaderboard" className="text-xs font-semibold text-accent hover:underline">
-                Full Rankings →
-              </Link>
-            </div>
-            {leaderboard.length === 0 ? (
-              <p className="text-sm text-silver py-6">
-                No ranked fans yet. Lock in the first prediction and take the #1 spot!
-              </p>
-            ) : (
-              <div className="space-y-2.5">
-                {leaderboard.map((e) => (
-                  <div
-                    key={e.userId}
-                    className="flex items-center justify-between rounded-xl bg-navy/80 border border-white/5 px-4 py-3"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="font-score text-sm font-bold text-accent w-7">
-                        #{e.rank}
-                      </span>
-                      <span className="font-medium text-white text-sm">{e.username}</span>
-                    </div>
-                    <span className="font-score text-sm font-bold text-slate-200 tabular-nums">
-                      {e.totalPoints} pts
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
+          <div className="flex items-center justify-between">
+            <span className="font-label text-label-sm text-primary uppercase">
+              Over {nextOver} Forecast
+            </span>
+            <span className="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">
+              bolt
+            </span>
           </div>
-        </motion.div>
+          <span className="font-mono text-display-md-mobile md:text-display-md text-on-surface tabular-nums">
+            +10 PTS
+          </span>
+          <span className="font-body text-body-md text-on-surface-variant">
+            Tap to lock 6–10 runs before Over {nextOver} starts
+          </span>
+        </Link>
 
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5 }}
-          className="lg:col-span-6 rounded-3xl glass-panel p-7 border-accent/20 flex flex-col items-center text-center justify-center space-y-4"
+        <Link
+          href="/ask"
+          className="tap-spring glass-surface border border-outline-variant rounded-xl p-gutter-lg text-left flex flex-col gap-gutter-sm hover:border-primary"
         >
-          <AiOrb3D size={108} />
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-electric/15 border border-electric/30 px-3 py-1 text-[11px] font-semibold text-electric">
-            <Sparkles className="h-3.5 w-3.5" /> KRIKBUZZ AI
+          <div className="flex items-center justify-between">
+            <span className="font-label text-label-sm text-primary uppercase">Krikbuzz AI</span>
+            <span className="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">
+              auto_awesome
+            </span>
           </div>
-          <h2 className="font-heading text-2xl sm:text-3xl font-bold text-white">
-            Ask the Match Anything.
-          </h2>
-          <p className="text-sm text-silver max-w-md leading-relaxed">
-            Strictly grounded in live PostgreSQL match data. Ask about the top scorer, current run
-            rate, wickets fallen, or bowling spells—zero hallucinated numbers.
-          </p>
-          <Link
-            href="/match/demo"
-            className="btn-liquid inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-semibold text-accent"
-          >
-            Try Ask the Match AI <ArrowRight className="h-4 w-4" />
-          </Link>
-        </motion.div>
-      </section>
-
-      {/* FINAL CTA */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 pb-20">
-        <div className="rounded-3xl border border-accent/30 bg-gradient-to-br from-navy via-surface to-card p-10 sm:p-14 text-center space-y-5 shadow-navy">
-          <h2 className="font-heading text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-            Ready to Call the Next Over?
-          </h2>
-          <p className="text-silver max-w-xl mx-auto text-sm sm:text-base">
-            Join the live match centre, chat with fans under AI moderation, and battle for the top
-            of the leaderboard.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3.5 pt-2">
-            <Link
-              href="/signup"
-              className="btn-liquid-accent rounded-2xl px-7 py-3.5 text-sm font-bold"
-            >
-              Create Free Fan Account
-            </Link>
-            <Link
-              href="/match/demo"
-              className="btn-liquid rounded-2xl px-7 py-3.5 text-sm font-semibold text-white"
-            >
-              Enter Live Match
-            </Link>
-          </div>
-        </div>
-      </section>
-    </div>
+          <span className="font-headline text-headline-md text-on-surface">Ask the Match</span>
+          <span className="font-body text-body-md text-on-surface-variant">
+            {topScorer
+              ? `${topScorer.name} leads with ${topScorer.runs} (${topScorer.balls})`
+              : "Grounded in live match telemetry"}
+          </span>
+        </Link>
+      </div>
+    </section>
   );
 }

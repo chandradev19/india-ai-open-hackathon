@@ -1,21 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { motion } from "framer-motion";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import type { LeaderboardEntry } from "@/lib/types";
-import { Crown, Medal, Trophy } from "lucide-react";
 
-function initials(name: string) {
-  return name
-    .split(" ")
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
+const PODIUM_AVATARS = [
+  "/images/leaderboard/image_1.png",
+  "/images/leaderboard/image_2.png",
+  "/images/leaderboard/image_3.png",
+];
 
 export default function LeaderboardPage() {
   const { user } = useAuth();
@@ -39,179 +33,157 @@ export default function LeaderboardPage() {
   }, []);
 
   const top3 = entries.slice(0, 3);
+  const rest = entries.slice(3);
   const myEntry = user ? entries.find((e) => e.userId === user.id) : null;
 
-  // Podium display order: #2 (left), #1 (center), #3 (right)
-  const podiumOrder = [
-    top3[1] ? { entry: top3[1], height: "h-28", tone: "border-slate-300/40 bg-slate-400/10", badge: "text-slate-200", delay: 0.15 } : null,
-    top3[0] ? { entry: top3[0], height: "h-36", tone: "border-accent/60 bg-accent/15 shadow-lime", badge: "text-accent", delay: 0.05 } : null,
-    top3[2] ? { entry: top3[2], height: "h-24", tone: "border-amber-500/40 bg-amber-500/10", badge: "text-amber-300", delay: 0.25 } : null,
-  ].filter(Boolean) as Array<{
-    entry: LeaderboardEntry;
-    height: string;
-    tone: string;
-    badge: string;
-    delay: number;
-  }>;
-
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6 py-10 space-y-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <section className="flex flex-col gap-gutter-xl">
+      <div className="flex flex-wrap items-end justify-between gap-gutter-md">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent flex items-center gap-1.5">
-            <Trophy className="h-3.5 w-3.5" /> Global Fan Rankings
-          </p>
-          <h1 className="font-heading text-3xl sm:text-4xl font-extrabold text-white mt-1">
+          <span className="font-label text-label-sm text-primary uppercase">
+            SEASON 2026 · GLOBAL STANDINGS
+          </span>
+          <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface mt-1">
             Fan Leaderboard
           </h1>
-          <p className="text-sm text-silver mt-1">
-            Exact bucket = <span className="text-accent font-semibold">10 pts</span> • Adjacent ={" "}
-            <span className="text-electric font-semibold">3 pts</span>. Live updates after every over.
-          </p>
         </div>
-        <Link
-          href="/match/demo"
-          className="btn-liquid-accent rounded-xl px-4 py-2 text-sm font-bold"
-        >
-          Predict Next Over
-        </Link>
+        <span className="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md">
+          Global
+        </span>
       </div>
 
-      {myEntry && (
-        <div className="rounded-2xl border border-accent/35 bg-accent/10 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-[#06080F] font-bold text-sm">
-              {initials(myEntry.username)}
+      {/* Top 3 Podium */}
+      {top3.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-end">
+          {/* #2 */}
+          {top3[1] && (
+            <div className="glass-surface border border-outline-variant rounded-xl p-gutter-lg flex flex-col items-center text-center gap-gutter-sm order-2 md:order-1">
+              <span className="px-3 py-0.5 rounded-full bg-surface-container-high font-mono text-mono-sm text-on-surface-variant">
+                #02
+              </span>
+              <img
+                src={PODIUM_AVATARS[1]}
+                alt={top3[1].username}
+                className="w-16 h-16 rounded-full object-cover border-2 border-outline"
+              />
+              <span className="font-title text-title-lg text-on-surface">{top3[1].username}</span>
+              <span className="font-body text-body-sm text-on-surface-variant">
+                {top3[1].correctPredictions} exact · {top3[1].totalPredictions} picks
+              </span>
+              <span className="font-mono text-mono-lg text-on-surface tabular-nums">
+                {top3[1].totalPoints} PTS
+              </span>
             </div>
-            <div>
-              <p className="text-xs uppercase tracking-wider text-accent font-semibold">Your Current Rank</p>
-              <p className="font-heading text-lg font-bold text-white">{myEntry.username}</p>
+          )}
+
+          {/* #1 Leader */}
+          {top3[0] && (
+            <div className="glass-surface border border-primary rounded-xl p-gutter-xl flex flex-col items-center text-center gap-gutter-sm order-1 md:order-2">
+              <span className="px-3 py-0.5 rounded-full bg-primary/15 border border-primary/50 font-mono text-mono-sm text-primary">
+                #01 LEADER
+              </span>
+              <img
+                src={PODIUM_AVATARS[0]}
+                alt={top3[0].username}
+                className="w-20 h-20 rounded-full object-cover border-2 border-primary"
+              />
+              <span className="font-title text-title-lg text-on-surface">{top3[0].username}</span>
+              <span className="font-body text-body-sm text-on-surface-variant">
+                {top3[0].correctPredictions} exact · {top3[0].totalPredictions} picks
+              </span>
+              <span className="font-mono text-display-md text-primary tabular-nums">
+                {top3[0].totalPoints} PTS
+              </span>
             </div>
-          </div>
-          <div className="flex items-center gap-6 font-score">
-            <div>
-              <p className="text-xs text-silver">Rank</p>
-              <p className="text-2xl font-bold text-white">#{myEntry.rank}</p>
+          )}
+
+          {/* #3 */}
+          {top3[2] && (
+            <div className="glass-surface border border-outline-variant rounded-xl p-gutter-lg flex flex-col items-center text-center gap-gutter-sm order-3">
+              <span className="px-3 py-0.5 rounded-full bg-surface-container-high font-mono text-mono-sm text-tertiary">
+                #03
+              </span>
+              <img
+                src={PODIUM_AVATARS[2]}
+                alt={top3[2].username}
+                className="w-16 h-16 rounded-full object-cover border-2 border-outline-variant"
+              />
+              <span className="font-title text-title-lg text-on-surface">{top3[2].username}</span>
+              <span className="font-body text-body-sm text-on-surface-variant">
+                {top3[2].correctPredictions} exact · {top3[2].totalPredictions} picks
+              </span>
+              <span className="font-mono text-mono-lg text-on-surface tabular-nums">
+                {top3[2].totalPoints} PTS
+              </span>
             </div>
-            <div>
-              <p className="text-xs text-silver">Exact Hits</p>
-              <p className="text-2xl font-bold text-electric">{myEntry.correctPredictions}</p>
-            </div>
-            <div>
-              <p className="text-xs text-silver">Points</p>
-              <p className="text-2xl font-bold text-accent">{myEntry.totalPoints}</p>
-            </div>
-          </div>
+          )}
         </div>
       )}
 
-      {/* Animated Top 3 Podium */}
-      {podiumOrder.length > 0 && (
-        <section className="grid grid-cols-3 gap-3 sm:gap-5 items-end pt-4">
-          {podiumOrder.map(({ entry, height, tone, badge, delay }) => (
-            <motion.div
-              key={entry.userId}
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay }}
-              className="flex flex-col items-center"
-            >
-              <div className="flex flex-col items-center mb-2">
-                {entry.rank === 1 ? (
-                  <Crown className="h-6 w-6 text-accent mb-1" />
-                ) : (
-                  <Medal className={`h-5 w-5 mb-1 ${badge}`} />
-                )}
-                <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full border-2 border-white/20 bg-card font-heading font-bold text-white text-sm sm:text-base">
-                  {initials(entry.username)}
-                </div>
-                <p className="mt-2 font-heading text-xs sm:text-sm font-bold text-white text-center truncate max-w-[110px] sm:max-w-[160px]">
-                  {entry.username}
-                </p>
-                <p className={`font-score text-sm sm:text-lg font-bold tabular-nums ${badge}`}>
-                  {entry.totalPoints} pts
-                </p>
-              </div>
-              <div
-                className={`w-full ${height} rounded-t-2xl border-t border-x ${tone} flex flex-col items-center justify-center`}
-              >
-                <span className={`font-score text-2xl sm:text-3xl font-extrabold ${badge}`}>
-                  #{entry.rank}
-                </span>
-                <span className="text-[10px] sm:text-xs text-slate-300 mt-0.5">
-                  {entry.correctPredictions} exact
-                </span>
-              </div>
-            </motion.div>
-          ))}
-        </section>
+      {/* Current User Highlight Banner */}
+      {myEntry && (
+        <div className="glass-surface border border-primary/60 rounded-xl p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-md">
+            <span className="font-mono text-headline-md text-primary">#{myEntry.rank}</span>
+            <span className="w-10 h-10 rounded-full bg-primary/20 border border-primary flex items-center justify-center font-label text-label-md text-primary">
+              YOU
+            </span>
+            <div>
+              <p className="font-title text-title-md text-on-surface">Your Current Ranking</p>
+              <p className="font-body text-body-sm text-on-surface-variant">
+                {myEntry.correctPredictions} exact · {myEntry.adjacentPredictions} adjacent
+              </p>
+            </div>
+          </div>
+          <span className="font-mono text-headline-md text-primary tabular-nums">
+            {myEntry.totalPoints} PTS
+          </span>
+        </div>
       )}
 
-      {/* Full Rankings Table */}
-      <div className="rounded-2xl glass-panel overflow-hidden">
+      {/* Rankings Table */}
+      <div className="glass-surface border border-outline-variant rounded-xl p-gutter-lg overflow-x-auto">
         {loading ? (
-          <div className="p-10 text-center text-silver text-sm">Loading live rankings...</div>
+          <p className="py-8 text-center font-body text-body-md text-on-surface-variant">
+            Loading live standings...
+          </p>
         ) : entries.length === 0 ? (
-          <div className="p-12 text-center space-y-2">
-            <Trophy className="mx-auto h-8 w-8 text-silver/50" />
-            <p className="text-white font-semibold">No scored predictions yet</p>
-            <p className="text-sm text-silver">
-              Head to the Live Match Centre, predict the next over, and claim #1!
-            </p>
-          </div>
+          <p className="py-8 text-center font-body text-body-md text-on-surface-variant">
+            No scored predictions yet. Predict the next over to claim #1!
+          </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-navy/70 text-[11px] uppercase tracking-wider text-silver">
-                <tr>
-                  <th className="px-5 py-3 text-left">Rank</th>
-                  <th className="px-5 py-3 text-left">Fan</th>
-                  <th className="px-5 py-3 text-right">Exact (10p)</th>
-                  <th className="px-5 py-3 text-right">Adjacent (3p)</th>
-                  <th className="px-5 py-3 text-right">Total Points</th>
+          <table className="w-full text-left">
+            <thead className="border-b border-outline-variant font-label text-label-sm text-on-surface-variant uppercase">
+              <tr>
+                <th className="py-2">Rank</th>
+                <th className="py-2">Fan</th>
+                <th className="py-2 text-right">Correct</th>
+                <th className="py-2 text-right">Adjacent</th>
+                <th className="py-2 text-right">Points</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/60 font-body text-body-md">
+              {(rest.length > 0 ? rest : entries).map((e) => (
+                <tr key={e.userId}>
+                  <td className="py-3 font-mono text-on-surface-variant tabular-nums">
+                    {String(e.rank).padStart(2, "0")}
+                  </td>
+                  <td className="py-3 font-medium text-on-surface">{e.username}</td>
+                  <td className="py-3 text-right font-mono text-on-surface-variant tabular-nums">
+                    {e.correctPredictions}
+                  </td>
+                  <td className="py-3 text-right font-mono text-on-surface-variant tabular-nums">
+                    {e.adjacentPredictions}
+                  </td>
+                  <td className="py-3 text-right font-mono text-primary tabular-nums">
+                    {e.totalPoints}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {entries.map((entry) => {
-                  const isMe = user && entry.userId === user.id;
-                  return (
-                    <tr
-                      key={entry.userId}
-                      className={`transition ${
-                        isMe ? "bg-accent/10" : "hover:bg-card/40"
-                      }`}
-                    >
-                      <td className="px-5 py-3.5 font-score font-bold tabular-nums text-white">
-                        #{entry.rank}
-                      </td>
-                      <td className="px-5 py-3.5 font-medium text-white flex items-center gap-2.5">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-card border border-white/10 text-[10px] font-bold text-electric">
-                          {initials(entry.username)}
-                        </span>
-                        {entry.username}
-                        {isMe && (
-                          <span className="rounded bg-accent/20 px-1.5 py-0.5 text-[10px] font-semibold text-accent">
-                            YOU
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5 text-right font-score tabular-nums text-slate-200">
-                        {entry.correctPredictions}
-                      </td>
-                      <td className="px-5 py-3.5 text-right font-score tabular-nums text-electric">
-                        {entry.adjacentPredictions}
-                      </td>
-                      <td className="px-5 py-3.5 text-right font-score tabular-nums font-bold text-accent">
-                        {entry.totalPoints}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         )}
       </div>
-    </div>
+    </section>
   );
 }

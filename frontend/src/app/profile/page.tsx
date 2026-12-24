@@ -5,7 +5,6 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import type { UserProfile } from "@/lib/types";
-import { Shield, Target, Trophy, User as UserIcon } from "lucide-react";
 
 export default function ProfilePage() {
   const { user, token, loading: authLoading } = useAuth();
@@ -26,7 +25,7 @@ export default function ProfilePage() {
 
   if (authLoading || loading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-16 text-center text-silver">
+      <div className="glass-surface border border-outline-variant rounded-xl p-gutter-xl text-center text-on-surface-variant">
         Loading profile...
       </div>
     );
@@ -34,147 +33,122 @@ export default function ProfilePage() {
 
   if (!user || !profile) {
     return (
-      <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <div className="rounded-2xl glass-panel p-8 space-y-3">
-          <UserIcon className="mx-auto h-8 w-8 text-accent" />
-          <h1 className="font-heading text-xl font-bold text-white">Sign in to view your profile</h1>
-          <p className="text-sm text-silver">
-            Track your leaderboard rank, total points, and over-by-over prediction accuracy.
-          </p>
-          <div className="flex justify-center gap-3 pt-2">
-            <Link
-              href="/login"
-              className="rounded-xl bg-accent px-5 py-2 text-sm font-bold text-[#06080F]"
-            >
-              Login
-            </Link>
-            <Link
-              href="/signup"
-              className="rounded-xl border border-white/15 px-5 py-2 text-sm font-semibold text-white"
-            >
-              Sign Up
-            </Link>
-          </div>
-        </div>
+      <div className="glass-surface border border-outline-variant rounded-xl p-gutter-xl text-center flex flex-col items-center gap-gutter-md max-w-md mx-auto">
+        <h1 className="font-display text-headline-md text-on-surface">Sign in to view your profile</h1>
+        <p className="font-body text-body-md text-on-surface-variant">
+          Track your leaderboard rank, total points, and prediction accuracy.
+        </p>
+        <Link
+          href="/login"
+          className="px-gutter-lg py-2.5 rounded-full bg-primary text-on-primary font-label text-label-md uppercase"
+        >
+          Sign In
+        </Link>
       </div>
     );
   }
 
-  const avatar = user.name
-    .split(" ")
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6 py-10 space-y-8">
+    <section className="flex flex-col gap-gutter-xl">
       {/* Header Card */}
-      <section className="rounded-2xl glass-panel p-6 sm:p-8 flex flex-wrap items-center justify-between gap-6">
-        <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-accent/50 bg-accent/15 font-heading text-xl font-extrabold text-accent">
-            {avatar}
-          </div>
+      <div className="glass-surface border border-outline-variant rounded-xl p-gutter-lg md:p-gutter-xl flex flex-wrap items-center justify-between gap-gutter-lg">
+        <div className="flex items-center gap-gutter-lg">
+          <img
+            src="/images/profile/image_1.png"
+            alt={user.name}
+            className="w-16 h-16 rounded-full object-cover border-2 border-primary"
+          />
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="font-heading text-2xl font-bold text-white">{user.name}</h1>
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-card px-2.5 py-0.5 text-[10px] uppercase tracking-wider text-electric">
-                {user.role === "admin" && <Shield className="h-3 w-3" />}
-                {user.role}
-              </span>
+            <div className="flex items-center gap-gutter-sm">
+              <h1 className="font-display text-headline-lg text-on-surface">{user.name}</h1>
+              {profile.rank && (
+                <span className="px-2.5 py-0.5 rounded-full bg-primary/15 border border-primary/50 font-mono text-mono-sm text-primary">
+                  RANK #{profile.rank}
+                </span>
+              )}
             </div>
-            <p className="text-sm text-silver mt-0.5">{user.email}</p>
+            <p className="font-body text-body-sm text-on-surface-variant mt-0.5">{user.email}</p>
           </div>
         </div>
-        <Link
-          href="/match/demo"
-          className="btn-liquid-accent rounded-xl px-5 py-2.5 text-sm font-bold"
-        >
-          Make a Prediction
-        </Link>
-      </section>
+        <div className="text-right">
+          <span className="font-label text-label-sm text-on-surface-variant uppercase">
+            ACCUMULATED POINTS
+          </span>
+          <p className="font-mono text-display-md text-primary tabular-nums">
+            {profile.totalPoints} PTS
+          </p>
+        </div>
+      </div>
 
-      {/* Stats Grid */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { label: "Total Points", value: String(profile.totalPoints), color: "text-accent" },
-          { label: "Leaderboard Rank", value: profile.rank ? `#${profile.rank}` : "—", color: "text-white" },
-          { label: "Exact Predictions", value: String(profile.correctPredictions), color: "text-electric" },
-          { label: "Accuracy Rate", value: `${profile.accuracyPercent}%`, color: "text-accent" },
-        ].map((s) => (
-          <div key={s.label} className="rounded-2xl glass-panel p-5">
-            <p className="text-xs uppercase tracking-wider text-silver">{s.label}</p>
-            <p className={`mt-2 font-score text-3xl font-bold tabular-nums ${s.color}`}>
-              {s.value}
-            </p>
-          </div>
-        ))}
-      </section>
+      {/* Stat Bento */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+        <div className="glass-surface border border-outline-variant rounded-xl p-gutter-lg">
+          <span className="font-label text-label-sm text-on-surface-variant uppercase">
+            PREDICTION ACCURACY
+          </span>
+          <p className="font-mono text-display-md text-on-surface tabular-nums mt-2">
+            {profile.accuracyPercent}%
+          </p>
+        </div>
+        <div className="glass-surface border border-outline-variant rounded-xl p-gutter-lg">
+          <span className="font-label text-label-sm text-on-surface-variant uppercase">
+            CORRECT PREDICTIONS
+          </span>
+          <p className="font-mono text-display-md text-on-surface tabular-nums mt-2">
+            {profile.correctPredictions}
+          </p>
+          <p className="font-body text-body-sm text-on-surface-variant">
+            Out of {profile.scoredPredictions} scored overs
+          </p>
+        </div>
+        <div className="glass-surface border border-outline-variant rounded-xl p-gutter-lg">
+          <span className="font-label text-label-sm text-on-surface-variant uppercase">
+            ADJACENT HITS (+3 PTS)
+          </span>
+          <p className="font-mono text-display-md text-tertiary tabular-nums mt-2">
+            {profile.adjacentPredictions}
+          </p>
+        </div>
+      </div>
 
       {/* Prediction History */}
-      <section className="rounded-2xl glass-panel overflow-hidden">
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-          <div className="flex items-center gap-2">
-            <Target className="h-4 w-4 text-accent" />
-            <h2 className="font-heading text-base font-semibold text-white">Prediction History</h2>
-          </div>
-          <span className="text-xs text-silver">
-            {profile.totalPredictions} total • {profile.adjacentPredictions} adjacent hits
-          </span>
-        </div>
-
+      <div className="glass-surface border border-outline-variant rounded-xl p-gutter-lg overflow-x-auto">
+        <h2 className="font-headline text-headline-sm text-on-surface mb-gutter-md">
+          Prediction History
+        </h2>
         {profile.predictions.length === 0 ? (
-          <div className="p-10 text-center space-y-2">
-            <Trophy className="mx-auto h-7 w-7 text-silver/50" />
-            <p className="text-sm text-silver">You haven&apos;t made any predictions yet.</p>
-          </div>
+          <p className="py-6 text-center font-body text-body-md text-on-surface-variant">
+            No predictions submitted yet.
+          </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-navy/70 text-[11px] uppercase tracking-wider text-silver">
-                <tr>
-                  <th className="px-5 py-3 text-left">Match</th>
-                  <th className="px-5 py-3 text-left">Over</th>
-                  <th className="px-5 py-3 text-left">Predicted</th>
-                  <th className="px-5 py-3 text-left">Actual</th>
-                  <th className="px-5 py-3 text-right">Points</th>
+          <table className="w-full text-left">
+            <thead className="border-b border-outline-variant font-label text-label-sm text-on-surface-variant uppercase">
+              <tr>
+                <th className="py-2">Match &amp; Over</th>
+                <th className="py-2">Pick</th>
+                <th className="py-2">Actual</th>
+                <th className="py-2 text-right">Points</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/60 font-body text-body-md">
+              {profile.predictions.map((p) => (
+                <tr key={p.id}>
+                  <td className="py-3 font-medium text-on-surface uppercase text-body-sm">
+                    {p.matchId} · Inn {p.innings} · Ov {p.over + 1}
+                  </td>
+                  <td className="py-3 font-mono text-on-surface">{p.bucket}</td>
+                  <td className="py-3 font-mono text-on-surface-variant">
+                    {p.isScored ? `${p.actualRuns} runs` : "Pending"}
+                  </td>
+                  <td className="py-3 text-right font-mono text-primary tabular-nums">
+                    {p.isScored ? `+${p.pointsAwarded}` : "LOCKED"}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {profile.predictions.map((p) => (
-                  <tr key={p.id} className="hover:bg-card/40 transition">
-                    <td className="px-5 py-3 font-medium text-white uppercase text-xs">{p.matchId}</td>
-                    <td className="px-5 py-3 text-slate-300 font-score">
-                      Inn {p.innings} • Ov {p.over + 1}
-                    </td>
-                    <td className="px-5 py-3 font-score font-semibold text-white">{p.bucket}</td>
-                    <td className="px-5 py-3 font-score text-slate-300">
-                      {p.isScored ? `${p.actualRuns} runs (${p.actualBucket})` : "Pending"}
-                    </td>
-                    <td className="px-5 py-3 text-right font-score font-bold tabular-nums">
-                      {p.isScored ? (
-                        <span
-                          className={
-                            p.pointsAwarded === 10
-                              ? "text-accent"
-                              : p.pointsAwarded === 3
-                              ? "text-electric"
-                              : "text-silver"
-                          }
-                        >
-                          +{p.pointsAwarded} pts
-                        </span>
-                      ) : (
-                        <span className="text-amber-400 text-xs font-medium">Locked</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         )}
-      </section>
-    </div>
+      </div>
+    </section>
   );
 }
