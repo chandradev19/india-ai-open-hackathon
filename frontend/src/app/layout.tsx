@@ -39,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthProvider>
           <Navbar />
           <main className="flex-1">{children}</main>
-          <footer className="border-t border-white/10 bg-[#0C1222]/80 backdrop-blur-md">
+          <footer className="border-t border-white/10 bg-[#0C1222]/80 backdrop-blur-md pb-20 md:pb-0">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-silver">
               <div>
                 <p className="font-heading font-bold text-white tracking-wide">
