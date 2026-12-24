@@ -7,86 +7,40 @@ import * as THREE from "three";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError } from "@/lib/api";
 
-function createRealisticBallMaps() {
-  const w = 1024;
-  const h = 512;
+function createPhotoBallTexture(img: HTMLImageElement): THREE.CanvasTexture {
+  const tw = 1024;
+  const th = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = tw;
+  canvas.height = th;
+  const ctx = canvas.getContext("2d")!;
 
-  const colorCanvas = document.createElement("canvas");
-  colorCanvas.width = w;
-  colorCanvas.height = h;
-  const ctx = colorCanvas.getContext("2d")!;
+  // True source ball coordinates in image_1.png (1376x768)
+  const iw = img.naturalWidth || 1376;
+  const ih = img.naturalHeight || 768;
+  const cx = 0.344 * iw;
+  const cy = 0.652 * ih;
+  const r = 0.146 * ih;
 
-  // Deep match-worn crimson leather gradient
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, "#4a0c0c");
-  grad.addColorStop(0.35, "#6b1212");
-  grad.addColorStop(0.5, "#781515");
-  grad.addColorStop(0.65, "#631010");
-  grad.addColorStop(1, "#3d0808");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, w, h);
+  // Unwrap the circular photo ball onto a seamless 360° equirectangular texture
+  // Front half (0..tw/2) maps left-to-right across the ball; back half (tw/2..tw) mirrors seamlessly so the seam loops 360° without jumping
+  for (let x = 0; x < tw; x++) {
+    const phase = (x / tw) * Math.PI * 2; // 0..2pi
+    // Map longitude smoothly into [-0.78, +0.78] of the photographed ball face
+    const u = Math.sin(phase) * 0.78;
+    const srcX = cx + u * r;
+    const colChord = Math.sqrt(Math.max(0.08, 1 - u * u));
+    const sy = cy - r * colChord * 0.92;
+    const sh = r * 2 * colChord * 0.92;
 
-  // Fine leather pores and subtle pitch scuffing
-  for (let i = 0; i < 6000; i++) {
-    const x = Math.random() * w;
-    const y = Math.random() * h;
-    const r = 0.5 + Math.random() * 1.4;
-    ctx.fillStyle =
-      i % 3 === 0 ? "rgba(0,0,0,0.22)" : i % 3 === 1 ? "rgba(255,190,170,0.06)" : "rgba(35,15,10,0.16)";
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.drawImage(img, srcX - 1, sy, 2.5, sh, x, 0, 1.5, th);
   }
 
-  // Primary leather seam groove
-  const midY = h / 2;
-  ctx.fillStyle = "#360707";
-  ctx.fillRect(0, midY - 20, w, 40);
-  ctx.fillStyle = "#520d0d";
-  ctx.fillRect(0, midY - 3, w, 6);
-
-  // 4-row realistic cricket seam stitching (2 outer + 2 inner rows)
-  const stitchRows = [
-    { y: midY - 13, tilt: 3, color: "rgba(241, 245, 249, 0.88)" },
-    { y: midY - 6, tilt: 2, color: "rgba(226, 232, 240, 0.82)" },
-    { y: midY + 6, tilt: -2, color: "rgba(226, 232, 240, 0.82)" },
-    { y: midY + 13, tilt: -3, color: "rgba(241, 245, 249, 0.88)" },
-  ];
-  for (const row of stitchRows) {
-    ctx.strokeStyle = row.color;
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = "round";
-    for (let x = 0; x < w; x += 18) {
-      ctx.beginPath();
-      ctx.moveTo(x + 3, row.y - 3.2);
-      ctx.lineTo(x + 11 + row.tilt, row.y + 3.2);
-      ctx.stroke();
-    }
-  }
-
-  // Bump map for raised seam & leather grain
-  const bumpCanvas = document.createElement("canvas");
-  bumpCanvas.width = w;
-  bumpCanvas.height = h;
-  const bCtx = bumpCanvas.getContext("2d")!;
-  bCtx.fillStyle = "#686868";
-  bCtx.fillRect(0, 0, w, h);
-  bCtx.fillStyle = "#2b2b2b";
-  bCtx.fillRect(0, midY - 18, w, 36);
-  bCtx.fillStyle = "#f2f2f2";
-  for (const row of stitchRows) {
-    for (let x = 0; x < w; x += 18) {
-      bCtx.fillRect(x + 3, row.y - 3, 9, 5);
-    }
-  }
-
-  const colorMap = new THREE.CanvasTexture(colorCanvas);
-  colorMap.colorSpace = THREE.SRGBColorSpace;
-  colorMap.wrapS = THREE.RepeatWrapping;
-  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-  bumpMap.wrapS = THREE.RepeatWrapping;
-
-  return { colorMap, bumpMap };
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 export function AuthExperience({ initialMode = "login" }: { initialMode?: "login" | "signup" }) {
@@ -151,56 +105,47 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
     let dpr = 1;
     let rafId = 0;
 
-    // Initialize Three.js WebGL sphere for true 360° seam revolution
+    // Initialize Three.js WebGL sphere mapped with the EXACT photo ball from image_1.png
     let renderer: THREE.WebGLRenderer | null = null;
     let scene: THREE.Scene | null = null;
     let camera: THREE.PerspectiveCamera | null = null;
     let ballMesh: THREE.Mesh | null = null;
-    let maps: { colorMap: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture } | null = null;
+    let photoTex: THREE.CanvasTexture | null = null;
 
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
-      camera.position.z = 3.55;
+    const initBallFromImage = () => {
+      const img = bgImgRef.current;
+      if (!img || !img.complete || img.naturalWidth === 0 || ballMesh) return;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
+        camera.position.z = 3.5;
 
-      const ambient = new THREE.AmbientLight(0xcbd5e1, 0.45);
-      scene.add(ambient);
+        // Subtle ambient + directional light preserving the exact photo shading
+        const ambient = new THREE.AmbientLight(0xffffff, 1.35);
+        scene.add(ambient);
 
-      const floodlight = new THREE.DirectionalLight(0xf8fafc, 2.5);
-      floodlight.position.set(2.8, 3.2, 3.6);
-      scene.add(floodlight);
+        const floodlight = new THREE.DirectionalLight(0xffffff, 0.65);
+        floodlight.position.set(2.5, 2.5, 3.0);
+        scene.add(floodlight);
 
-      const rimCool = new THREE.PointLight(0x94a3b8, 1.8, 12);
-      rimCool.position.set(-3.2, -1.5, 1.5);
-      scene.add(rimCool);
+        photoTex = createPhotoBallTexture(img);
+        const geo = new THREE.SphereGeometry(1, 64, 64);
+        const mat = new THREE.MeshStandardMaterial({
+          map: photoTex,
+          roughness: 0.55,
+          metalness: 0.05,
+        });
+        ballMesh = new THREE.Mesh(geo, mat);
+        scene.add(ballMesh);
 
-      const rimLime = new THREE.PointLight(0xb8ff45, 0.9, 10);
-      rimLime.position.set(2.5, -2.5, -1.2);
-      scene.add(rimLime);
-
-      maps = createRealisticBallMaps();
-      const geo = new THREE.SphereGeometry(1, 64, 64);
-      const mat = new THREE.MeshPhysicalMaterial({
-        map: maps.colorMap,
-        bumpMap: maps.bumpMap,
-        bumpScale: 0.045,
-        roughness: 0.42,
-        metalness: 0.04,
-        clearcoat: 0.45,
-        clearcoatRoughness: 0.32,
-      });
-      ballMesh = new THREE.Mesh(geo, mat);
-      // Slight realistic seam-up delivery tilt
-      ballMesh.rotation.z = -0.22;
-      ballMesh.rotation.x = 0.18;
-      scene.add(ballMesh);
-
-      ballMount.appendChild(renderer.domElement);
-    } catch {
-      renderer = null;
-    }
+        ballMount.appendChild(renderer.domElement);
+        resize();
+      } catch {
+        renderer = null;
+      }
+    };
 
     const getBallScreenMetrics = (vw: number, vh: number) => {
       const imgAspect = 1376 / 768;
@@ -232,6 +177,11 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
       }
     };
     resize();
+    initBallFromImage();
+    const imgEl = bgImgRef.current;
+    if (imgEl && !imgEl.complete) {
+      imgEl.addEventListener("load", initBallFromImage);
+    }
     window.addEventListener("resize", resize);
 
     const soilFlecks = Array.from({ length: 85 }, (_, i) => ({
@@ -270,11 +220,10 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
 
-      // True 360° continuous seam rotation on WebGL sphere
+      // True 360° continuous seam rotation on WebGL sphere using the exact image ball
       if (renderer && scene && camera && ballMesh) {
         if (!prefersReduced) {
-          ballMesh.rotation.y += 0.022;
-          ballMesh.rotation.x = 0.18 + Math.sin(t * 0.9) * 0.05;
+          ballMesh.rotation.y += 0.016;
         }
         renderer.render(scene, camera);
       }
@@ -320,9 +269,11 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
-      if (maps) {
-        maps.colorMap.dispose();
-        maps.bumpMap.dispose();
+      if (imgEl) {
+        imgEl.removeEventListener("load", initBallFromImage);
+      }
+      if (photoTex) {
+        photoTex.dispose();
       }
       if (ballMesh) {
         ballMesh.geometry.dispose();
@@ -379,6 +330,10 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
         <div
           ref={ballMountRef}
           className="absolute rounded-full overflow-hidden pointer-events-none"
+          style={{
+            WebkitMaskImage: "radial-gradient(circle, rgba(0,0,0,1) 76%, rgba(0,0,0,0) 100%)",
+            maskImage: "radial-gradient(circle, rgba(0,0,0,1) 76%, rgba(0,0,0,0) 100%)",
+          }}
           aria-hidden="true"
         />
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block" aria-hidden="true" />
