@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { motion } from "framer-motion";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useMatchSocket } from "@/lib/useMatchSocket";
@@ -264,26 +265,40 @@ export default function MatchCentrePage() {
           />
 
           <div className="space-y-3">
-            <div className="grid grid-cols-2 rounded-xl border border-white/10 bg-surface p-1">
+            <div className="grid grid-cols-2 rounded-2xl border border-white/15 bg-white/[0.05] backdrop-blur-xl p-1 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]">
               <button
                 onClick={() => setActiveSideTab("chat")}
-                className={`rounded-lg py-2 text-xs font-semibold transition ${
+                className={`relative rounded-xl py-2 text-xs font-semibold transition-colors ${
                   activeSideTab === "chat"
-                    ? "btn-liquid-electric"
-                    : "text-zinc-400 hover:text-white"
+                    ? "text-[#06080F]"
+                    : "text-zinc-300 hover:text-white"
                 }`}
               >
-                Fan Chat
+                {activeSideTab === "chat" && (
+                  <motion.span
+                    layoutId="side-panel-pill"
+                    transition={{ type: "spring", stiffness: 450, damping: 30 }}
+                    className="absolute inset-0 rounded-xl bg-gradient-to-br from-sky-300 to-electric border border-white/60 shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)]"
+                  />
+                )}
+                <span className="relative z-10">Fan Chat</span>
               </button>
               <button
                 onClick={() => setActiveSideTab("ask")}
-                className={`rounded-lg py-2 text-xs font-semibold transition ${
+                className={`relative rounded-xl py-2 text-xs font-semibold transition-colors ${
                   activeSideTab === "ask"
-                    ? "btn-liquid-accent"
-                    : "text-zinc-400 hover:text-white"
+                    ? "text-[#06080F]"
+                    : "text-zinc-300 hover:text-white"
                 }`}
               >
-                Ask the Match AI
+                {activeSideTab === "ask" && (
+                  <motion.span
+                    layoutId="side-panel-pill"
+                    transition={{ type: "spring", stiffness: 450, damping: 30 }}
+                    className="absolute inset-0 rounded-xl bg-gradient-to-br from-lime-300 to-accent border border-white/60 shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)]"
+                  />
+                )}
+                <span className="relative z-10">Ask the Match AI</span>
               </button>
             </div>
             {activeSideTab === "chat" ? (

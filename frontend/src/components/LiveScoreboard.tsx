@@ -1,5 +1,6 @@
 "use client";
 
+import { motion, AnimatePresence } from "framer-motion";
 import type { BallEvent, MatchData } from "@/lib/types";
 import type { SocketStatus } from "@/lib/useMatchSocket";
 import { MatchStatusBadge } from "./MatchStatusBadge";
@@ -51,18 +52,18 @@ export function LiveScoreboard({
   );
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-surface p-5 sm:p-6 shadow-xl shadow-black/30">
+    <section className="apple-card rounded-3xl p-5 sm:p-7">
       {/* Top Meta Row */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <MatchStatusBadge status={match.status === "completed" ? "completed" : socketStatus} />
-            <span className="rounded-full bg-card border border-white/10 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">
+            <span className="rounded-full bg-white/[0.06] border border-white/10 px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">
               {match.format} • Match #{match.match_number}
             </span>
             <span className="text-xs text-zinc-400">{match.series}</span>
           </div>
-          <h1 className="mt-2 text-xl sm:text-2xl font-bold text-white tracking-tight">
+          <h1 className="mt-2.5 font-heading text-xl sm:text-2xl font-extrabold text-white tracking-tight">
             {match.title}
           </h1>
           <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-400">
@@ -72,7 +73,7 @@ export function LiveScoreboard({
         </div>
 
         <div className="text-right">
-          <div className="inline-flex items-center gap-1.5 rounded-lg bg-card border border-white/10 px-3 py-1.5 text-xs text-zinc-300">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] border border-white/10 px-3 py-1.5 text-xs font-score text-zinc-200">
             <Zap className="h-3.5 w-3.5 text-accent" />
             <span>Seq #{match.last_seq}</span>
           </div>
@@ -84,14 +85,14 @@ export function LiveScoreboard({
         {/* Teams & Score */}
         <div className="lg:col-span-7 space-y-4">
           {currentInnings && (
-            <div className="flex items-center justify-between rounded-xl bg-card/80 border border-white/10 p-4">
+            <div className="flex items-center justify-between rounded-2xl bg-white/[0.04] border border-white/10 p-4 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
               <div className="flex items-center gap-3.5">
                 <TeamBadge code={currentInnings.batting_code} primary />
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-accent">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-accent">
                     Innings {currentInnings.innings_number} • Batting
                   </p>
-                  <p className="text-lg sm:text-xl font-bold text-white">
+                  <p className="font-heading text-lg sm:text-xl font-bold text-white">
                     {currentInnings.batting_team}
                   </p>
                   {currentInnings.target !== null && (
@@ -102,11 +103,19 @@ export function LiveScoreboard({
                   )}
                 </div>
               </div>
-              <div className="text-right">
-                <p className="text-3xl sm:text-4xl font-extrabold tabular-nums text-white tracking-tight">
-                  {currentInnings.total_runs}/{currentInnings.wickets}
-                </p>
-                <p className="text-xs sm:text-sm text-zinc-400 tabular-nums mt-0.5">
+              <div className="text-right font-score">
+                <AnimatePresence mode="popLayout">
+                  <motion.p
+                    key={`${currentInnings.total_runs}-${currentInnings.wickets}`}
+                    initial={{ y: -8, opacity: 0.45 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ type: "spring", stiffness: 420, damping: 28 }}
+                    className="text-4xl sm:text-5xl font-extrabold tabular-nums text-white tracking-tight"
+                  >
+                    {currentInnings.total_runs}/{currentInnings.wickets}
+                  </motion.p>
+                </AnimatePresence>
+                <p className="text-xs sm:text-sm text-zinc-400 tabular-nums mt-1">
                   ({currentInnings.overs_display} ov) • CRR{" "}
                   <span className="text-electric font-semibold">{currentInnings.run_rate}</span>
                 </p>

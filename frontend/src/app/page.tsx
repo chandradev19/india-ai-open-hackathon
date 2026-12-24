@@ -136,7 +136,7 @@ export default function HomePage() {
       >
         <Link
           href="/match/demo"
-          className="block rounded-3xl glass-panel p-6 sm:p-8 hover:border-accent/45 hover:shadow-lime transition group"
+          className="apple-card block rounded-3xl p-6 sm:p-8 hover:border-accent/45 hover:shadow-lime transition group"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-white/10">
             <div className="flex items-center gap-3">
@@ -218,7 +218,7 @@ export default function HomePage() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.25 }}
               transition={{ delay: idx * 0.1, duration: 0.45 }}
-              className="rounded-2xl glass-panel p-7 hover:border-white/25 transition"
+              className="apple-card rounded-3xl p-7"
             >
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-card border border-white/10">
                 <item.icon className={`h-6 w-6 ${item.accent}`} />
