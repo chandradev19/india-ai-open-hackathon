@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { Pause, Play, RotateCcw, Shield, StepForward, Users } from "lucide-react";
 
 type Overview = Awaited<ReturnType<typeof api.adminOverview>>;
 
@@ -18,8 +17,7 @@ export default function AdminDashboardPage() {
   const load = useCallback(async () => {
     if (!token || user?.role !== "admin") return;
     try {
-      const ov = await api.adminOverview(token);
-      setData(ov);
+      setData(await api.adminOverview(token));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to load admin overview.");
     }
@@ -48,25 +46,26 @@ export default function AdminDashboardPage() {
   };
 
   if (authLoading) {
-    return <div className="mx-auto max-w-5xl px-4 py-16 text-center text-zinc-400">Loading...</div>;
+    return (
+      <div className="glass-surface border border-outline-variant rounded-xl p-gutter-xl text-center text-on-surface-variant">
+        Loading admin control centre...
+      </div>
+    );
   }
 
   if (!user || user.role !== "admin") {
     return (
-      <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <div className="rounded-2xl border border-white/10 bg-surface p-8 space-y-3">
-          <Shield className="mx-auto h-8 w-8 text-electric" />
-          <h1 className="text-xl font-bold text-white">Admin Access Required</h1>
-          <p className="text-sm text-zinc-400">
-            This control room is restricted to authenticated admin accounts.
-          </p>
-          <Link
-            href="/login"
-            className="inline-block mt-2 rounded-xl bg-accent px-5 py-2 text-sm font-semibold text-[#08090B]"
-          >
-            Go to Login
-          </Link>
-        </div>
+      <div className="glass-surface border border-outline-variant rounded-xl p-gutter-xl text-center flex flex-col items-center gap-gutter-md max-w-md mx-auto">
+        <h1 className="font-display text-headline-md text-on-surface">Admin Access Required</h1>
+        <p className="font-body text-body-md text-on-surface-variant">
+          This control room is restricted to authenticated admin accounts.
+        </p>
+        <Link
+          href="/login"
+          className="px-gutter-lg py-2.5 rounded-full bg-primary text-on-primary font-label text-label-md uppercase"
+        >
+          Sign In
+        </Link>
       </div>
     );
   }
@@ -74,28 +73,24 @@ export default function AdminDashboardPage() {
   const demo = data?.matches.find((m) => m.id === "demo");
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <section className="flex flex-col gap-gutter-xl">
+      <div className="flex flex-wrap items-end justify-between gap-gutter-md">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Shield className="h-5 w-5 text-electric" />
-            Admin Control Centre
+          <span className="font-label text-label-sm text-primary uppercase">ADMIN CONTROL ROOM</span>
+          <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface mt-1">
+            Match Simulator &amp; Moderation
           </h1>
-          <p className="text-sm text-zinc-400 mt-0.5">
-            Manage the live `demo` match simulator, monitor users, and review moderated chat.
-          </p>
         </div>
         <Link
           href="/match/demo"
-          className="rounded-xl border border-white/15 bg-card px-4 py-2 text-sm font-medium text-white hover:border-accent/50 transition"
+          className="px-gutter-md py-2 rounded-full bg-surface-container border border-outline-variant text-on-surface font-label text-label-md hover:border-primary transition-colors"
         >
           View Live Match
         </Link>
       </div>
 
-      {/* Stat Cards */}
       {data && (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-gutter-md">
           {[
             { label: "Total Balls", value: String(data.stats.total_balls) },
             { label: "Users", value: String(data.stats.total_users) },
@@ -104,132 +99,124 @@ export default function AdminDashboardPage() {
             { label: "WS Clients", value: String(data.stats.active_ws_connections) },
             { label: "Simulator", value: demo?.is_simulating ? "Running" : "Paused" },
           ].map((s) => (
-            <div key={s.label} className="rounded-xl border border-white/10 bg-surface p-4">
-              <p className="text-[11px] uppercase tracking-wider text-zinc-400">{s.label}</p>
-              <p className="mt-1 text-xl font-bold text-white tabular-nums">{s.value}</p>
+            <div key={s.label} className="glass-surface border border-outline-variant rounded-xl p-gutter-md">
+              <p className="font-label text-label-sm text-on-surface-variant uppercase">{s.label}</p>
+              <p className="font-mono text-headline-md text-on-surface tabular-nums mt-1">{s.value}</p>
             </div>
           ))}
         </div>
       )}
 
       {/* Simulator Controls */}
-      <section className="rounded-2xl border border-white/10 bg-surface p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="glass-surface border border-outline-variant rounded-xl p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md">
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <div>
-            <h2 className="text-base font-semibold text-white">Demo Match Simulator Controls</h2>
-            <p className="text-xs text-zinc-400">
-              Match # {demo?.match_number ?? 1} • Innings {demo?.current_innings ?? 1} • Seq #
-              {demo?.last_seq ?? 0}
+            <h2 className="font-headline text-headline-sm text-on-surface">Demo Match Controls</h2>
+            <p className="font-mono text-mono-sm text-on-surface-variant">
+              Match #{demo?.match_number ?? 1} · Innings {demo?.current_innings ?? 1} · Seq #{demo?.last_seq ?? 0}
             </p>
           </div>
-          <span
-            className={`rounded-full px-3 py-1 text-xs font-semibold border ${
-              demo?.is_simulating
-                ? "border-accent/40 bg-accent/15 text-accent"
-                : "border-zinc-500/40 bg-zinc-500/15 text-zinc-300"
-            }`}
-          >
+          <span className="px-3 py-1 rounded-full bg-primary/15 border border-primary/40 font-label text-label-sm text-primary uppercase">
             {demo?.is_simulating ? "AUTO-SIMULATING" : "PAUSED"}
           </span>
         </div>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-gutter-sm">
           <button
+            type="button"
             disabled={busy}
             onClick={() => control("start")}
-            className="btn-liquid-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            className="tap-spring px-gutter-md py-2.5 rounded-full bg-primary text-on-primary font-label text-label-md disabled:opacity-50"
           >
-            <Play className="h-4 w-4" /> Start
+            Start
           </button>
           <button
+            type="button"
             disabled={busy}
             onClick={() => control("pause")}
-            className="btn-liquid inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            className="tap-spring px-gutter-md py-2.5 rounded-full bg-surface-container border border-outline-variant text-on-surface font-label text-label-md disabled:opacity-50"
           >
-            <Pause className="h-4 w-4" /> Pause
+            Pause
           </button>
           <button
+            type="button"
             disabled={busy}
             onClick={() => control("step", 1)}
-            className="btn-liquid-electric inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            className="tap-spring px-gutter-md py-2.5 rounded-full bg-surface-container-high border border-primary/50 text-primary font-label text-label-md disabled:opacity-50"
           >
-            <StepForward className="h-4 w-4" /> Step 1 Ball
+            Step 1 Ball
           </button>
           <button
+            type="button"
             disabled={busy}
             onClick={() => control("step", 6)}
-            className="btn-liquid inline-flex items-center gap-1.5 rounded-xl border-electric/40 px-4 py-2 text-sm font-semibold text-electric disabled:opacity-50"
+            className="tap-spring px-gutter-md py-2.5 rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-md disabled:opacity-50"
           >
-            <StepForward className="h-4 w-4" /> Simulate 1 Over
+            Simulate 1 Over
           </button>
           <button
+            type="button"
             disabled={busy}
             onClick={() => control("reset")}
-            className="btn-liquid inline-flex items-center gap-1.5 rounded-xl border-red-500/40 px-4 py-2 text-sm font-semibold text-red-300 disabled:opacity-50"
+            className="tap-spring px-gutter-md py-2.5 rounded-full bg-error-container/70 border border-error text-on-error-container font-label text-label-md disabled:opacity-50"
           >
-            <RotateCcw className="h-4 w-4" /> Reset Match
+            Reset Match
           </button>
         </div>
 
-        {toast && <p className="text-xs text-accent">{toast}</p>}
-        {error && <p className="text-xs text-red-400">{error}</p>}
-      </section>
+        {toast && <p className="font-body text-body-sm text-primary">{toast}</p>}
+        {error && <p className="font-body text-body-sm text-error">{error}</p>}
+      </div>
 
-      {/* Users & Chat Moderation Tables */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-white/10 bg-surface overflow-hidden">
-          <div className="flex items-center gap-2 border-b border-white/10 px-5 py-3.5 text-sm font-semibold text-white">
-            <Users className="h-4 w-4 text-accent" /> Registered Users
-          </div>
-          <div className="max-h-80 overflow-y-auto">
-            <table className="w-full text-xs">
-              <thead className="bg-card/60 text-zinc-400">
-                <tr>
-                  <th className="px-4 py-2 text-left">Name</th>
-                  <th className="px-4 py-2 text-left">Email</th>
-                  <th className="px-4 py-2 text-right">Role</th>
+      {/* Users & Chat Logs */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+        <div className="glass-surface border border-outline-variant rounded-xl p-gutter-lg overflow-x-auto">
+          <h2 className="font-headline text-headline-sm text-on-surface mb-gutter-md">Registered Users</h2>
+          <table className="w-full text-left">
+            <thead className="border-b border-outline-variant font-label text-label-sm text-on-surface-variant uppercase">
+              <tr>
+                <th className="py-2">Name</th>
+                <th className="py-2">Email</th>
+                <th className="py-2 text-right">Role</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/60 font-body text-body-sm">
+              {data?.users.map((u) => (
+                <tr key={u.id}>
+                  <td className="py-2.5 font-medium text-on-surface">{u.name}</td>
+                  <td className="py-2.5 text-on-surface-variant">{u.email}</td>
+                  <td className="py-2.5 text-right font-mono text-primary uppercase">{u.role}</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {data?.users.map((u) => (
-                  <tr key={u.id}>
-                    <td className="px-4 py-2 font-medium text-white">{u.name}</td>
-                    <td className="px-4 py-2 text-zinc-400">{u.email}</td>
-                    <td className="px-4 py-2 text-right uppercase text-[10px] text-electric">
-                      {u.role}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-surface overflow-hidden">
-          <div className="border-b border-white/10 px-5 py-3.5 text-sm font-semibold text-white">
-            Recent Chat &amp; Moderation Log
-          </div>
-          <div className="max-h-80 overflow-y-auto divide-y divide-white/5">
+        <div className="glass-surface border border-outline-variant rounded-xl p-gutter-lg">
+          <h2 className="font-headline text-headline-sm text-on-surface mb-gutter-md">
+            Chat &amp; Moderation Log
+          </h2>
+          <div className="max-h-80 overflow-y-auto divide-y divide-outline-variant/60">
             {!data || data.recent_chat.length === 0 ? (
-              <p className="p-6 text-center text-xs text-zinc-400">No chat messages yet.</p>
+              <p className="py-6 text-center font-body text-body-sm text-on-surface-variant">
+                No chat messages yet.
+              </p>
             ) : (
               data.recent_chat.map((c) => (
-                <div key={c.id} className="px-4 py-2.5 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-white">{c.username}</span>
-                    {c.is_blocked ? (
-                      <span className="rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-red-300">
-                        BLOCKED
-                      </span>
-                    ) : (
-                      <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] text-accent">
-                        OK
-                      </span>
-                    )}
+                <div key={c.id} className="py-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-title text-title-md text-on-surface">{c.username}</span>
+                    <span
+                      className={`font-mono text-mono-sm ${
+                        c.is_blocked ? "text-error" : "text-primary"
+                      }`}
+                    >
+                      {c.is_blocked ? "BLOCKED" : "OK"}
+                    </span>
                   </div>
-                  <p className="mt-0.5 text-zinc-300">{c.message}</p>
+                  <p className="font-body text-body-sm text-on-surface-variant mt-0.5">{c.message}</p>
                   {c.moderation_reason && (
-                    <p className="mt-0.5 text-[10px] text-red-400">{c.moderation_reason}</p>
+                    <p className="font-body text-body-sm text-error mt-0.5">{c.moderation_reason}</p>
                   )}
                 </div>
               ))
@@ -237,6 +224,6 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

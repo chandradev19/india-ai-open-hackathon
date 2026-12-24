@@ -2,11 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { api } from "@/lib/api";
 import type { MatchData } from "@/lib/types";
-import { MatchStatusBadge } from "@/components/MatchStatusBadge";
-import { ArrowRight, MapPin, Radio, Zap } from "lucide-react";
 
 export default function LiveMatchesPage() {
   const [matches, setMatches] = useState<MatchData[]>([]);
@@ -15,8 +12,7 @@ export default function LiveMatchesPage() {
   useEffect(() => {
     const load = async () => {
       try {
-        const list = await api.getMatches();
-        setMatches(list);
+        setMatches(await api.getMatches());
       } catch {
         // ignore transient error
       } finally {
@@ -29,102 +25,76 @@ export default function LiveMatchesPage() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <section className="flex flex-col gap-gutter-xl">
+      <div className="flex flex-wrap items-end justify-between gap-gutter-md">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent flex items-center gap-1.5">
-            <Radio className="h-3.5 w-3.5" /> Match Hub
-          </p>
-          <h1 className="font-heading text-3xl sm:text-4xl font-extrabold text-white mt-1">
+          <span className="font-label text-label-sm text-primary uppercase">MATCH HUB</span>
+          <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface mt-1">
             Live Matches
           </h1>
-          <p className="text-sm text-silver mt-1">
-            Real-time WebSocket coverage powered by the continuous Krikbuzz simulator.
-          </p>
         </div>
         <Link
           href="/leaderboard"
-          className="btn-liquid rounded-xl px-4 py-2 text-sm font-medium text-white"
+          className="px-gutter-md py-2 rounded-full bg-surface-container border border-outline-variant text-on-surface font-label text-label-md hover:border-primary transition-colors"
         >
-          View Fan Leaderboard
+          Fan Leaderboard
         </Link>
       </div>
 
       {loading ? (
-        <div className="grid gap-5 md:grid-cols-2">
-          <div className="h-56 rounded-2xl glass-panel animate-pulse" />
-        </div>
+        <div className="h-56 rounded-xl glass-surface border border-outline-variant animate-pulse" />
       ) : matches.length === 0 ? (
-        <div className="rounded-2xl glass-panel p-10 text-center text-silver">
-          No active matches found. Start the backend server to initialize the live demo match.
+        <div className="glass-surface border border-outline-variant rounded-xl p-gutter-xl text-center text-on-surface-variant">
+          No active matches found.
         </div>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2">
-          {matches.map((m, i) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+          {matches.map((m) => {
             const inn =
               m.innings.find((x) => x.innings_number === m.current_innings) || m.innings[0];
             return (
-              <motion.div
+              <Link
                 key={m.id}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.08, duration: 0.4 }}
+                href={`/match/${m.id}`}
+                className="tap-spring glass-surface border border-outline-variant rounded-xl p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg hover:border-primary"
               >
-                <Link
-                  href={`/match/${m.id}`}
-                  className="block rounded-2xl glass-panel p-6 hover:border-accent/45 hover:shadow-lime transition group"
-                >
-                  <div className="flex items-center justify-between gap-2 mb-4">
-                    <MatchStatusBadge
-                      status={m.status === "completed" ? "completed" : m.is_simulating ? "live" : "paused"}
-                    />
-                    <span className="font-score text-xs text-silver">
-                      {m.format} • Match #{m.match_number} • Seq #{m.last_seq}
-                    </span>
-                  </div>
+                <div className="flex items-center justify-between gap-gutter-sm">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/40 font-label text-label-sm text-primary uppercase">
+                    <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                    {m.status === "completed" ? "COMPLETED" : m.is_simulating ? "LIVE" : "PAUSED"}
+                  </span>
+                  <span className="font-mono text-mono-sm text-on-surface-variant">
+                    {m.format} · Match #{m.match_number} · Seq #{m.last_seq}
+                  </span>
+                </div>
 
-                  <p className="text-xs uppercase tracking-wider text-silver">{m.series}</p>
-                  <h2 className="font-heading text-2xl font-bold text-white mt-1 group-hover:text-accent transition">
-                    {m.title}
-                  </h2>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-400">
-                    <MapPin className="h-3.5 w-3.5" /> {m.venue}
-                  </p>
+                <div>
+                  <p className="font-label text-label-sm text-on-surface-variant uppercase">{m.series}</p>
+                  <h2 className="font-display text-headline-md text-on-surface mt-1">{m.title}</h2>
+                  <p className="font-body text-body-sm text-on-surface-variant mt-0.5">{m.venue}</p>
+                </div>
 
-                  <div className="mt-5 rounded-xl bg-navy/80 border border-white/10 p-4 flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-silver">
-                        {inn ? `${inn.batting_team} (Innings ${inn.innings_number})` : m.team_a}
-                      </p>
-                      <p className="font-score text-4xl font-bold text-white tabular-nums mt-0.5">
-                        {inn ? `${inn.total_runs}/${inn.wickets}` : "0/0"}
-                      </p>
-                    </div>
-                    <div className="text-right font-score">
-                      <p className="text-base font-semibold text-slate-200 tabular-nums">
-                        {inn ? `${inn.overs_display} ov` : "0.0 ov"}
-                      </p>
-                      <p className="text-xs text-accent font-medium mt-0.5">
-                        CRR {inn ? inn.run_rate : "0.00"}
-                      </p>
-                    </div>
+                <div className="rounded-lg bg-surface-container-low/80 border border-outline-variant p-gutter-md flex items-center justify-between">
+                  <div>
+                    <p className="font-body text-body-sm text-on-surface-variant">
+                      {inn ? `${inn.batting_team} (Inn ${inn.innings_number})` : m.team_a}
+                    </p>
+                    <p className="font-mono text-display-md-mobile text-on-surface tabular-nums">
+                      {inn ? `${inn.total_runs}/${inn.wickets}` : "0/0"}
+                    </p>
                   </div>
-
-                  <div className="mt-4 flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-1.5 text-slate-400">
-                      <Zap className="h-3.5 w-3.5 text-accent" />
-                      {m.is_simulating ? "Live 3s/ball simulation" : "Paused"}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-accent group-hover:translate-x-1 transition">
-                      Enter Match Centre <ArrowRight className="h-4 w-4" />
-                    </span>
+                  <div className="text-right font-mono">
+                    <p className="text-mono-md text-on-surface tabular-nums">
+                      {inn ? `${inn.overs_display} ov` : "0.0 ov"}
+                    </p>
+                    <p className="text-mono-sm text-primary">CRR {inn ? inn.run_rate : "0.00"}</p>
                   </div>
-                </Link>
-              </motion.div>
+                </div>
+              </Link>
             );
           })}
         </div>
       )}
-    </div>
+    </section>
   );
 }
