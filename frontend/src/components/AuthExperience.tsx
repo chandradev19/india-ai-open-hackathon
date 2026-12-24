@@ -3,8 +3,91 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import * as THREE from "three";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError } from "@/lib/api";
+
+function createRealisticBallMaps() {
+  const w = 1024;
+  const h = 512;
+
+  const colorCanvas = document.createElement("canvas");
+  colorCanvas.width = w;
+  colorCanvas.height = h;
+  const ctx = colorCanvas.getContext("2d")!;
+
+  // Deep match-worn crimson leather gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "#4a0c0c");
+  grad.addColorStop(0.35, "#6b1212");
+  grad.addColorStop(0.5, "#781515");
+  grad.addColorStop(0.65, "#631010");
+  grad.addColorStop(1, "#3d0808");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Fine leather pores and subtle pitch scuffing
+  for (let i = 0; i < 6000; i++) {
+    const x = Math.random() * w;
+    const y = Math.random() * h;
+    const r = 0.5 + Math.random() * 1.4;
+    ctx.fillStyle =
+      i % 3 === 0 ? "rgba(0,0,0,0.22)" : i % 3 === 1 ? "rgba(255,190,170,0.06)" : "rgba(35,15,10,0.16)";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Primary leather seam groove
+  const midY = h / 2;
+  ctx.fillStyle = "#360707";
+  ctx.fillRect(0, midY - 20, w, 40);
+  ctx.fillStyle = "#520d0d";
+  ctx.fillRect(0, midY - 3, w, 6);
+
+  // 4-row realistic cricket seam stitching (2 outer + 2 inner rows)
+  const stitchRows = [
+    { y: midY - 13, tilt: 3, color: "rgba(241, 245, 249, 0.88)" },
+    { y: midY - 6, tilt: 2, color: "rgba(226, 232, 240, 0.82)" },
+    { y: midY + 6, tilt: -2, color: "rgba(226, 232, 240, 0.82)" },
+    { y: midY + 13, tilt: -3, color: "rgba(241, 245, 249, 0.88)" },
+  ];
+  for (const row of stitchRows) {
+    ctx.strokeStyle = row.color;
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = "round";
+    for (let x = 0; x < w; x += 18) {
+      ctx.beginPath();
+      ctx.moveTo(x + 3, row.y - 3.2);
+      ctx.lineTo(x + 11 + row.tilt, row.y + 3.2);
+      ctx.stroke();
+    }
+  }
+
+  // Bump map for raised seam & leather grain
+  const bumpCanvas = document.createElement("canvas");
+  bumpCanvas.width = w;
+  bumpCanvas.height = h;
+  const bCtx = bumpCanvas.getContext("2d")!;
+  bCtx.fillStyle = "#686868";
+  bCtx.fillRect(0, 0, w, h);
+  bCtx.fillStyle = "#2b2b2b";
+  bCtx.fillRect(0, midY - 18, w, 36);
+  bCtx.fillStyle = "#f2f2f2";
+  for (const row of stitchRows) {
+    for (let x = 0; x < w; x += 18) {
+      bCtx.fillRect(x + 3, row.y - 3, 9, 5);
+    }
+  }
+
+  const colorMap = new THREE.CanvasTexture(colorCanvas);
+  colorMap.colorSpace = THREE.SRGBColorSpace;
+  colorMap.wrapS = THREE.RepeatWrapping;
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+
+  return { colorMap, bumpMap };
+}
 
 export function AuthExperience({ initialMode = "login" }: { initialMode?: "login" | "signup" }) {
   const { login, signup } = useAuth();
@@ -20,6 +103,7 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
 
   const cardRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const ballMountRef = useRef<HTMLDivElement>(null);
   const bgImgRef = useRef<HTMLImageElement>(null);
 
   // 3D Card Interactive Pointer Tilt & Specular Sheen
@@ -53,20 +137,81 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
     };
   }, []);
 
-  // 96-strip spherical revolving cricket ball + soil flecks + mist motes loop (Exact Stitch Spec)
+  // True 3D WebGL Revolving Cricket Ball + Soil Flecks & Mist Motes
   useEffect(() => {
     const pCanvas = canvasRef.current;
-    if (!pCanvas) return;
+    const ballMount = ballMountRef.current;
+    if (!pCanvas || !ballMount) return;
     const ctx = pCanvas.getContext("2d", { alpha: true });
-    const ballBuf = document.createElement("canvas");
-    const bCtx = ballBuf.getContext("2d", { alpha: true });
-    if (!ctx || !bCtx) return;
+    if (!ctx) return;
 
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let w = 0;
     let h = 0;
     let dpr = 1;
     let rafId = 0;
+
+    // Initialize Three.js WebGL sphere for true 360° seam revolution
+    let renderer: THREE.WebGLRenderer | null = null;
+    let scene: THREE.Scene | null = null;
+    let camera: THREE.PerspectiveCamera | null = null;
+    let ballMesh: THREE.Mesh | null = null;
+    let maps: { colorMap: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture } | null = null;
+
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
+      camera.position.z = 3.55;
+
+      const ambient = new THREE.AmbientLight(0xcbd5e1, 0.45);
+      scene.add(ambient);
+
+      const floodlight = new THREE.DirectionalLight(0xf8fafc, 2.5);
+      floodlight.position.set(2.8, 3.2, 3.6);
+      scene.add(floodlight);
+
+      const rimCool = new THREE.PointLight(0x94a3b8, 1.8, 12);
+      rimCool.position.set(-3.2, -1.5, 1.5);
+      scene.add(rimCool);
+
+      const rimLime = new THREE.PointLight(0xb8ff45, 0.9, 10);
+      rimLime.position.set(2.5, -2.5, -1.2);
+      scene.add(rimLime);
+
+      maps = createRealisticBallMaps();
+      const geo = new THREE.SphereGeometry(1, 64, 64);
+      const mat = new THREE.MeshPhysicalMaterial({
+        map: maps.colorMap,
+        bumpMap: maps.bumpMap,
+        bumpScale: 0.045,
+        roughness: 0.42,
+        metalness: 0.04,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.32,
+      });
+      ballMesh = new THREE.Mesh(geo, mat);
+      // Slight realistic seam-up delivery tilt
+      ballMesh.rotation.z = -0.22;
+      ballMesh.rotation.x = 0.18;
+      scene.add(ballMesh);
+
+      ballMount.appendChild(renderer.domElement);
+    } catch {
+      renderer = null;
+    }
+
+    const getBallScreenMetrics = (vw: number, vh: number) => {
+      const imgAspect = 1376 / 768;
+      const scrAspect = vw / Math.max(vh, 1);
+      const imgW = scrAspect > imgAspect ? vw : vh * imgAspect;
+      const imgH = scrAspect > imgAspect ? vw / imgAspect : vh;
+      const cx = vw * 0.5 + (0.344 - 0.5) * imgW;
+      const cy = vh * 0.5 + (0.652 - 0.5) * imgH;
+      const radius = 0.15 * imgH;
+      return { cx, cy, radius };
+    };
 
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -75,6 +220,16 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
       pCanvas.width = w * dpr;
       pCanvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (renderer && ballMount) {
+        const m = getBallScreenMetrics(w, h);
+        const size = Math.max(24, Math.round(m.radius * 2));
+        ballMount.style.width = `${size}px`;
+        ballMount.style.height = `${size}px`;
+        ballMount.style.left = `${Math.round(m.cx - m.radius)}px`;
+        ballMount.style.top = `${Math.round(m.cy - m.radius)}px`;
+        renderer.setSize(size, size);
+      }
     };
     resize();
     window.addEventListener("resize", resize);
@@ -98,22 +253,6 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
       phase: Math.random() * Math.PI * 2,
     }));
 
-    const SRC_CX = 0.344 * 1376;
-    const SRC_CY = 0.652 * 768;
-    const SRC_R = 0.146 * 768;
-    const STRIPS = 96;
-
-    const getBallScreenMetrics = (vw: number, vh: number) => {
-      const imgAspect = 1376 / 768;
-      const scrAspect = vw / Math.max(vh, 1);
-      const imgW = scrAspect > imgAspect ? vw : vh * imgAspect;
-      const imgH = scrAspect > imgAspect ? vw / imgAspect : vh;
-      const cx = vw * 0.5 + (0.344 - 0.5) * imgW;
-      const cy = vh * 0.5 + (0.652 - 0.5) * imgH;
-      const radius = 0.148 * imgH;
-      return { cx, cy, radius };
-    };
-
     const renderOverlay = (now: number) => {
       const t = (now || 0) * 0.001;
       ctx.clearRect(0, 0, w, h);
@@ -123,6 +262,7 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
       const ballY = m.cy;
       const ballR = m.radius;
 
+      // Subtle atmospheric stadium glow behind the ball
       const glow = ctx.createRadialGradient(ballX, ballY, ballR * 0.4, ballX, ballY, ballR * 2.8);
       glow.addColorStop(0, "rgba(184, 255, 69, 0.07)");
       glow.addColorStop(0.45, "rgba(175, 200, 225, 0.06)");
@@ -130,82 +270,13 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
 
-      const bgImg = bgImgRef.current;
-      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0 && ballR > 4) {
-        const sizePx = Math.ceil(ballR * 2 * dpr);
-        if (ballBuf.width !== sizePx || ballBuf.height !== sizePx) {
-          ballBuf.width = sizePx;
-          ballBuf.height = sizePx;
+      // True 360° continuous seam rotation on WebGL sphere
+      if (renderer && scene && camera && ballMesh) {
+        if (!prefersReduced) {
+          ballMesh.rotation.y += 0.022;
+          ballMesh.rotation.x = 0.18 + Math.sin(t * 0.9) * 0.05;
         }
-        bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        bCtx.clearRect(0, 0, ballR * 2, ballR * 2);
-
-        bCtx.save();
-        bCtx.beginPath();
-        bCtx.arc(ballR, ballR, ballR, 0, Math.PI * 2);
-        bCtx.clip();
-
-        const spinPhase = t * 0.65;
-        for (let i = 0; i < STRIPS; i++) {
-          const f0 = (i / STRIPS) * 2 - 1;
-          const f1 = ((i + 1) / STRIPS) * 2 - 1;
-          const x0 = ballR + f0 * ballR;
-          const x1 = ballR + f1 * ballR;
-          const dw = Math.max(1.2, x1 - x0 + 0.9);
-
-          const fMid = (f0 + f1) * 0.5;
-          const alpha = Math.asin(Math.max(-0.995, Math.min(0.995, fMid)));
-          const phi = alpha + spinPhase;
-
-          const u = Math.sin(phi) * 0.65;
-          const srcX = SRC_CX + u * SRC_R;
-          const stripSrcW = Math.max(2.0, (SRC_R * 1.4) / STRIPS);
-
-          const dstChordH = Math.sqrt(Math.max(0.04, 1 - fMid * fMid));
-          const srcChordH = dstChordH * 0.75;
-
-          const dy = ballR - ballR * dstChordH;
-          const dh = ballR * 2 * dstChordH;
-          const sy = SRC_CY - SRC_R * srcChordH;
-          const sh = SRC_R * 2 * srcChordH;
-
-          bCtx.drawImage(
-            bgImg,
-            Math.max(0, srcX - stripSrcW * 0.5),
-            Math.max(0, sy),
-            stripSrcW,
-            Math.max(1, sh),
-            x0,
-            dy,
-            dw,
-            Math.max(1, dh)
-          );
-        }
-
-        const shade = bCtx.createRadialGradient(
-          ballR + ballR * 0.3,
-          ballR - ballR * 0.3,
-          ballR * 0.12,
-          ballR - ballR * 0.12,
-          ballR + ballR * 0.12,
-          ballR * 1.08
-        );
-        shade.addColorStop(0, "rgba(255, 255, 255, 0.08)");
-        shade.addColorStop(0.55, "rgba(0, 0, 0, 0.0)");
-        shade.addColorStop(1, "rgba(5, 8, 16, 0.50)");
-        bCtx.fillStyle = shade;
-        bCtx.fillRect(0, 0, ballR * 2, ballR * 2);
-
-        bCtx.globalCompositeOperation = "destination-out";
-        const edgeFeather = bCtx.createRadialGradient(ballR, ballR, ballR * 0.84, ballR, ballR, ballR);
-        edgeFeather.addColorStop(0, "rgba(0, 0, 0, 0)");
-        edgeFeather.addColorStop(1, "rgba(0, 0, 0, 1)");
-        bCtx.fillStyle = edgeFeather;
-        bCtx.fillRect(0, 0, ballR * 2, ballR * 2);
-        bCtx.globalCompositeOperation = "source-over";
-        bCtx.restore();
-
-        ctx.drawImage(ballBuf, ballX - ballR, ballY - ballR, ballR * 2, ballR * 2);
+        renderer.render(scene, camera);
       }
 
       for (let i = 0; i < soilFlecks.length; i++) {
@@ -249,6 +320,20 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
+      if (maps) {
+        maps.colorMap.dispose();
+        maps.bumpMap.dispose();
+      }
+      if (ballMesh) {
+        ballMesh.geometry.dispose();
+        (ballMesh.material as THREE.Material).dispose();
+      }
+      if (renderer) {
+        renderer.dispose();
+        if (renderer.domElement.parentNode === ballMount) {
+          ballMount.removeChild(renderer.domElement);
+        }
+      }
     };
   }, []);
 
@@ -290,6 +375,11 @@ export function AuthExperience({ initialMode = "login" }: { initialMode?: "login
           alt=""
           aria-hidden="true"
           className="w-full h-full object-cover object-center opacity-100"
+        />
+        <div
+          ref={ballMountRef}
+          className="absolute rounded-full overflow-hidden pointer-events-none"
+          aria-hidden="true"
         />
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block" aria-hidden="true" />
         <div className="absolute inset-0 bg-gradient-to-b from-surface/35 via-surface/5 to-surface/75" />
