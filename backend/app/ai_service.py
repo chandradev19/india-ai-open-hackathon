@@ -352,6 +352,19 @@ def compute_match_stats(db: Session, match: Match) -> dict[str, Any]:
         for i in innings_rows
     ]
 
+    last_over_info = None
+    if balls:
+        last_b = balls[-1]
+        over_balls = [b for b in balls if b.innings == last_b.innings and b.over == last_b.over]
+        last_over_info = {
+            "innings": last_b.innings,
+            "over_number": last_b.over + 1,
+            "bowler": last_b.bowler,
+            "runs": sum(b.runs for b in over_balls),
+            "wickets": sum(1 for b in over_balls if b.wicket),
+            "deliveries": [b.label for b in over_balls],
+        }
+
     return {
         "match_id": match.id,
         "title": match.title,
@@ -373,6 +386,7 @@ def compute_match_stats(db: Session, match: Match) -> dict[str, Any]:
         "total_sixes": total_sixes,
         "total_extras": total_extras,
         "innings": innings_summary,
+        "last_over": last_over_info,
         "top_scorers": batting_list[:5],
         "top_bowlers": bowling_list[:5],
         "all_batters": batting_list,
@@ -385,6 +399,28 @@ def _answer_from_stats_locally(question: str, stats: dict[str, Any]) -> tuple[st
 
     if stats["total_balls_recorded"] == 0:
         return "No deliveries have been recorded in this match yet, so that information is currently unavailable.", True
+
+    if any(k in q for k in ("last over", "previous over", "recent over", "this over")):
+        lo = stats.get("last_over")
+        if not lo:
+            return "No over data is available yet.", True
+        seq_str = ", ".join(lo["deliveries"])
+        return (
+            f"In Over {lo['over_number']} (Innings {lo['innings']}) bowled by {lo['bowler']}, "
+            f"{lo['runs']} run(s) and {lo['wickets']} wicket(s) were recorded: [{seq_str}].",
+            True,
+        )
+
+    if any(k in q for k in ("summarize", "summary", "overview", "recap")):
+        inn_parts = [f"{i['batting_team']}: {i['score']} ({i['overs']} ov)" for i in stats["innings"]]
+        top_b = stats["top_scorers"][0] if stats["top_scorers"] else None
+        top_bw = stats["top_bowlers"][0] if stats["top_bowlers"] else None
+        parts = [f"{stats['title']} ({stats['status']}): " + " | ".join(inn_parts) + "."]
+        if top_b:
+            parts.append(f"Top scorer: {top_b['name']} ({top_b['runs']} off {top_b['balls']}).")
+        if top_bw:
+            parts.append(f"Top bowler: {top_bw['name']} ({top_bw['wickets']}/{top_bw['runs']}).")
+        return " ".join(parts), True
 
     if any(k in q for k in ("top scorer", "highest scorer", "most runs", "leading run", "best batter", "best batsman")):
         top = stats["top_scorers"][0] if stats["top_scorers"] else None
