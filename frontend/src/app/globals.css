@@ -62,33 +62,31 @@ body {
   will-change: transform;
 }
 
-/* Tactile Bar Shake when a Tab Lands */
+/* Tactile Bar Shake when a Tab Lands (outer wrapper handles centering) */
 @keyframes dockLandShake {
   0% { transform: scale(1); }
-  22% { transform: translateX(4px) scale(1.015, 0.985); }
-  48% { transform: translateX(-3px) scale(0.992, 1.01); }
-  74% { transform: translateX(1.5px) scale(1.004, 0.996); }
+  25% { transform: translateX(2.5px) scale(1.01, 0.99); }
+  55% { transform: translateX(-2px) scale(0.995, 1.005); }
+  80% { transform: translateX(1px); }
   100% { transform: scale(1); }
 }
 .dock-shake {
-  animation: dockLandShake 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: dockLandShake 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Smooth Page / View Transitions */
+/* Smooth Snappy Page / View Transitions */
 @keyframes viewEnter {
   0% {
     opacity: 0;
-    transform: translateY(14px) scale(0.985);
-    filter: blur(6px);
+    transform: translateY(8px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0px);
+    transform: translateY(0);
   }
 }
 .view-panel-enter {
-  animation: viewEnter 380ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation: viewEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes floatBall {

@@ -14,19 +14,20 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
   const isAuthPage = pathname === "/login" || pathname === "/signup";
 
   const [liveScore, setLiveScore] = useState("IND 0/0 · 0.0 OV");
-  const [transitioning, setTransitioning] = useState(false);
 
   // Floating Liquid Glass Dock state
-  const dockRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [dockShaking, setDockShaking] = useState(false);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const dragState = useRef<{
     dragging: boolean;
+    moved: boolean;
+    startX: number;
     lensX: number;
     width: number;
-  }>({ dragging: false, lensX: 0, width: 80 });
+  }>({ dragging: false, moved: false, startX: 0, lensX: 0, width: 80 });
 
   const dockTabs = [
     { key: "home", href: "/", icon: "home", label: "Home" },
@@ -35,6 +36,12 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     { key: "ranks", href: "/leaderboard", icon: "emoji_events", label: "Ranks" },
     { key: "ai", href: "/ask", icon: "auto_awesome", label: "Ask AI" },
   ];
+
+  // Prefetch all dock routes on mount for instant tab switching
+  useEffect(() => {
+    if (isAuthPage) return;
+    dockTabs.forEach((t) => router.prefetch(t.href));
+  }, [isAuthPage, router]);
 
   const getActiveIndex = useCallback(() => {
     if (pathname === "/") return 0;
@@ -61,10 +68,6 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     lens.style.width = `${width}px`;
     lens.style.transform = `translateX(${left}px) scale(1)`;
   }, []);
-
-  useEffect(() => {
-    setTransitioning(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (isAuthPage) return;
@@ -98,12 +101,9 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
 
   const navigateSmooth = useCallback(
     (href: string) => {
-      if (href === pathname) return;
-      setTransitioning(true);
-      setTimeout(() => {
+      if (href !== pathname) {
         router.push(href);
-        setTimeout(() => setTransitioning(false), 300);
-      }, 150);
+      }
     },
     [pathname, router]
   );
@@ -112,35 +112,38 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     setDockShaking(false);
     requestAnimationFrame(() => {
       setDockShaking(true);
-      setTimeout(() => setDockShaking(false), 360);
+      setTimeout(() => setDockShaking(false), 280);
     });
   };
 
-  const onDockPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  const onDockPointerDown = (e: React.PointerEvent<HTMLElement>) => {
     const dock = dockRef.current;
     const lens = lensRef.current;
     if (!dock || !lens) return;
     dock.setPointerCapture(e.pointerId);
-    lens.style.transition = "none";
-    const rect = dock.getBoundingClientRect();
-    const w = dragState.current.width;
-    const clampedX = Math.max(0, Math.min(rect.width - w - 12, e.clientX - rect.left - w / 2));
     dragState.current.dragging = true;
-    dragState.current.lensX = clampedX;
-    lens.style.transform = `translateX(${clampedX}px) scale(1.06, 0.94)`;
+    dragState.current.moved = false;
+    dragState.current.startX = e.clientX;
   };
 
-  const onDockPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const onDockPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (!dragState.current.dragging) return;
     const dock = dockRef.current;
     const lens = lensRef.current;
     if (!dock || !lens) return;
+
+    if (!dragState.current.moved && Math.abs(e.clientX - dragState.current.startX) > 6) {
+      dragState.current.moved = true;
+      lens.style.transition = "none";
+    }
+    if (!dragState.current.moved) return;
+
     const rect = dock.getBoundingClientRect();
     const w = dragState.current.width;
     const pointerLocalX = e.clientX - rect.left;
     const clampedX = Math.max(0, Math.min(rect.width - w - 12, pointerLocalX - w / 2));
     dragState.current.lensX = clampedX;
-    lens.style.transform = `translateX(${clampedX}px) scale(1.08, 0.92)`;
+    lens.style.transform = `translateX(${clampedX}px) scale(1.06, 0.94)`;
 
     const lensCenter = clampedX + w / 2 + 6;
     let nearest = 0;
@@ -157,7 +160,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     setHoverIdx(nearest);
   };
 
-  const onDockPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const onDockPointerUp = (e: React.PointerEvent<HTMLElement>) => {
     if (!dragState.current.dragging) return;
     dragState.current.dragging = false;
     const dock = dockRef.current;
@@ -180,7 +183,9 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     });
     setHoverIdx(null);
     snapLensTo(nearest, true);
-    setTimeout(triggerDockShake, 140);
+    if (nearest !== activeIndex) {
+      setTimeout(triggerDockShake, 120);
+    }
     const target = dockTabs[nearest];
     if (target) navigateSmooth(target.href);
   };
@@ -191,13 +196,6 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col relative pb-32">
-      {/* Smooth Cross-Route Transition Curtain */}
-      <div
-        aria-hidden="true"
-        className={`fixed inset-0 z-50 bg-surface pointer-events-none transition-opacity duration-surface-enter ease-surface-enter ${
-          transitioning ? "opacity-100" : "opacity-0"
-        }`}
-      />
 
       {/* Minimal Glass Top Header (Exact Stitch Spec) */}
       <header className="fixed top-0 inset-x-0 z-40 px-gutter-md md:px-gutter-xl pt-gutter-md pointer-events-none">
@@ -279,45 +277,47 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
         </div>
       </main>
 
-      {/* FLOATING IPHONE-LEVEL LIQUID GLASS DOCK */}
-      <nav
-        ref={dockRef}
-        onPointerDown={onDockPointerDown}
-        onPointerMove={onDockPointerMove}
-        onPointerUp={onDockPointerUp}
-        onPointerCancel={onDockPointerUp}
-        aria-label="Liquid Glass Navigation Dock"
-        className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-50 glass-dock border border-outline-variant rounded-full p-1.5 flex items-center ${
-          dockShaking ? "dock-shake" : ""
-        }`}
-      >
-        <div
-          ref={lensRef}
-          aria-hidden="true"
-          className="liquid-lens absolute top-1.5 bottom-1.5 left-1.5 rounded-full pointer-events-none"
-        />
+      {/* FLOATING IPHONE-LEVEL LIQUID GLASS DOCK (Locked Center Container) */}
+      <div className="fixed bottom-5 inset-x-0 z-50 flex justify-center px-3 pointer-events-none">
+        <nav
+          ref={dockRef}
+          onPointerDown={onDockPointerDown}
+          onPointerMove={onDockPointerMove}
+          onPointerUp={onDockPointerUp}
+          onPointerCancel={onDockPointerUp}
+          aria-label="Liquid Glass Navigation Dock"
+          className={`pointer-events-auto relative glass-dock border border-outline-variant rounded-full p-1.5 flex items-center ${
+            dockShaking ? "dock-shake" : ""
+          }`}
+        >
+          <div
+            ref={lensRef}
+            aria-hidden="true"
+            className="liquid-lens absolute top-1.5 bottom-1.5 left-1.5 rounded-full pointer-events-none"
+          />
 
-        {dockTabs.map((tab, idx) => {
-          const highlighted = hoverIdx !== null ? hoverIdx === idx : activeIndex === idx;
-          return (
-            <button
-              key={tab.key}
-              ref={(el) => {
-                tabRefs.current[idx] = el;
-              }}
-              type="button"
-              className={`dock-tab relative z-10 flex items-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-full transition-colors duration-state-change ${
-                highlighted ? "text-primary" : "text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
-                {tab.icon}
-              </span>
-              <span className="font-label text-label-md hidden sm:inline">{tab.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+          {dockTabs.map((tab, idx) => {
+            const highlighted = hoverIdx !== null ? hoverIdx === idx : activeIndex === idx;
+            return (
+              <button
+                key={tab.key}
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
+                }}
+                type="button"
+                className={`dock-tab relative z-10 flex items-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-full transition-colors duration-state-change ${
+                  highlighted ? "text-primary" : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
+                  {tab.icon}
+                </span>
+                <span className="font-label text-label-md hidden sm:inline">{tab.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
     </div>
   );
 }
