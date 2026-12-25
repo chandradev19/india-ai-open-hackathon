@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
 
+    openrouter_api_key: str = ""
+    openrouter_model: str = "google/gemini-2.0-flash-exp:free"
+
     simulator_enabled: bool = True
     simulator_interval_seconds: float = 3.0
     demo_match_id: str = "demo"
