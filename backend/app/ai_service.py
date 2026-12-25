@@ -1,6 +1,7 @@
 import logging
 import random
 import re
+import time
 from typing import Any, Optional
 
 import httpx
@@ -182,10 +183,21 @@ def fallback_commentary(ball_data: dict[str, Any]) -> str:
     return f"Great placement from {batter} off {bowler}, they hustle back for {bat_runs}."
 
 
+_LAST_AI_COMMENTARY_AT = 0.0
+
+
 async def generate_ai_commentary(ball_data: dict[str, Any]) -> str:
     """Generate a single-line cricket commentary using only the given ball data."""
+    global _LAST_AI_COMMENTARY_AT
     if not is_gemini_configured():
         return fallback_commentary(ball_data)
+
+    # Preserve free-tier Gemini RPM for Ask the Match & Moderation by throttling routine ball calls
+    now = time.monotonic()
+    is_highlight = bool(ball_data.get("wicket")) or int(ball_data.get("batRuns", 0)) in (4, 6)
+    if not is_highlight and (now - _LAST_AI_COMMENTARY_AT) < 15.0:
+        return fallback_commentary(ball_data)
+    _LAST_AI_COMMENTARY_AT = now
 
     prompt = (
         "Write exactly ONE crisp, energetic TV-broadcast style cricket commentary line "
