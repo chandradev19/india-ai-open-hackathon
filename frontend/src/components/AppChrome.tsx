@@ -37,12 +37,6 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     { key: "ai", href: "/ask", icon: "auto_awesome", label: "Ask AI" },
   ];
 
-  // Prefetch all dock routes on mount for instant tab switching
-  useEffect(() => {
-    if (isAuthPage) return;
-    dockTabs.forEach((t) => router.prefetch(t.href));
-  }, [isAuthPage, router]);
-
   const getActiveIndex = useCallback(() => {
     if (pathname === "/") return 0;
     if (pathname.startsWith("/match")) return 1;
