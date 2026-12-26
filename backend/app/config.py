@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     openrouter_model: str = "google/gemini-2.0-flash-exp:free"
 
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-20b"
 
     simulator_enabled: bool = True
     simulator_interval_seconds: float = 3.0
