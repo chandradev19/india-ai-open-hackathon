@@ -28,6 +28,7 @@ export default function FanChatPage() {
 
   const { status: socketStatus } = useMatchSocket({
     matchId: "demo",
+    initialSince: -1,
     onBall: () => {},
     onChatMessage: handleChat,
   });

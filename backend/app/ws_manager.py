@@ -27,9 +27,15 @@ class MatchWebSocketManager:
         self._connections: dict[str, set[ClientConnection]] = defaultdict(set)
         self._lock = asyncio.Lock()
 
-    async def connect(self, websocket: WebSocket, match_id: str, replay_balls: list[dict[str, Any]]) -> ClientConnection:
+    async def connect(
+        self,
+        websocket: WebSocket,
+        match_id: str,
+        replay_balls: list[dict[str, Any]],
+        initial_seq: int = 0,
+    ) -> ClientConnection:
         await websocket.accept()
-        client = ClientConnection(websocket=websocket, match_id=match_id)
+        client = ClientConnection(websocket=websocket, match_id=match_id, last_sent_seq=initial_seq)
 
         # Hold the lock while sending replay? No, send replay first while buffering?
         # Even simpler and race-free: register client after lock? Actually if we register

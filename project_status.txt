@@ -1,0 +1,47 @@
+🚀 KRIKBUZZ LIVE PROJECT - FULLY RUNNING 🚀
+============================================================
+
+✅ BACKEND: Running on http://localhost:8001
+✅ FRONTEND: Running on http://localhost:3001  
+✅ DATABASE: Connected and live
+✅ SIMULATOR: Generating balls every 3 seconds
+✅ AI CHATBOT: Ready (using Groq API + local fallback)
+
+📊 CURRENT MATCH STATUS:
+   India vs Australia – Live T20
+   Australia needs 195 runs to win (26/2 in 3.3 overs)
+   Required Run Rate: 11.82
+
+🤖 AI CHATBOT EXAMPLES:
+   Ask: "What is the score?"
+   Ask: "Run rate enna?"
+   Ask: "Who is batting now?"
+   Ask: "Toss yaar win pannan?"
+   Ask: "Boundaries evvalavu?"
+
+🌐 OPEN IN BROWSER:
+   Main App: http://localhost:3001
+   API Docs: http://localhost:8001/docs
+   WebSocket: ws://localhost:8001/ws?matchId=demo&since=0
+
+🎯 FEATURES AVAILABLE:
+   • Live ball-by-ball simulation
+   • Real-time scoreboard updates
+   • AI-powered match Q&A
+   • User predictions and leaderboard
+   • Fan chat with moderation
+   • Mixed Tamil/English support
+   • Admin controls for match management
+
+🔥 PROJECT IS FULLY LIVE AND READY TO USE!
+
+To test the chatbot:
+1. Open http://localhost:3001 in browser
+2. Look for "Ask the Match" or chatbot section
+3. Type questions in Tamil/English like:
+   - "Score enna?"
+   - "Who is winning?"
+   - "Run rate enna?"
+   - "Wickets evvalavu?"
+
+The system will respond with accurate, grounded match information!

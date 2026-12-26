@@ -81,6 +81,7 @@ export default function LiveMatchCentrePage() {
 
   const { status: socketStatus, setLastSeq } = useMatchSocket({
     matchId,
+    enabled: !loading,
     onBall: handleBall,
     onCommentaryUpdate: handleCommentaryUpdate,
     onInningsSummary: handleInningsSummary,

@@ -53,6 +53,7 @@ export default function PredictAndPlayPage() {
 
   useMatchSocket({
     matchId: "demo",
+    initialSince: -1,
     onBall: handleBall,
     onLeaderboardUpdate: refreshPreds,
   });

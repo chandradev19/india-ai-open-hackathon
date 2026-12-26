@@ -23,6 +23,7 @@ export default function LeaderboardPage() {
 
   useMatchSocket({
     matchId: "demo",
+    initialSince: -1,
     onBall: () => {},
     onLeaderboardUpdate: handleLeaderboardUpdate,
   });

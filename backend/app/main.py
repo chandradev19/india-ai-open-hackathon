@@ -74,17 +74,25 @@ def create_app() -> FastAPI:
     async def websocket_endpoint(
         websocket: WebSocket,
         matchId: str = Query(default="demo"),
-        since: int = Query(default=0, ge=0),
+        since: int = Query(default=0, ge=-1),
     ):
         with SessionLocal() as db:
-            missed_balls = db.scalars(
-                select(Ball)
-                .where(Ball.match_id == matchId, Ball.seq > since)
-                .order_by(Ball.seq.asc())
-            ).all()
-            replay_events = [ball_to_event(b) for b in missed_balls]
+            if since == -1:
+                from app.models import Match
 
-        client = await ws_manager.connect(websocket, matchId, replay_events)
+                m = db.get(Match, matchId)
+                replay_events = []
+                initial_seq = m.last_seq if m else 0
+            else:
+                missed_balls = db.scalars(
+                    select(Ball)
+                    .where(Ball.match_id == matchId, Ball.seq > since)
+                    .order_by(Ball.seq.asc())
+                ).all()
+                replay_events = [ball_to_event(b) for b in missed_balls]
+                initial_seq = since
+
+        client = await ws_manager.connect(websocket, matchId, replay_events, initial_seq=initial_seq)
         try:
             while True:
                 data = await websocket.receive_text()

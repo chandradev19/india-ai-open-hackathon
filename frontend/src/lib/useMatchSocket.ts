@@ -9,6 +9,7 @@ export type SocketStatus = "connecting" | "live" | "reconnecting" | "offline";
 interface UseMatchSocketOptions {
   matchId: string;
   enabled?: boolean;
+  initialSince?: number;
   onBall: (ball: BallEvent) => void;
   onCommentaryUpdate?: (seq: number, commentary: string) => void;
   onChatMessage?: (msg: ChatMessageItem) => void;
@@ -21,6 +22,7 @@ interface UseMatchSocketOptions {
 export function useMatchSocket({
   matchId,
   enabled = true,
+  initialSince = 0,
   onBall,
   onCommentaryUpdate,
   onChatMessage,
@@ -30,7 +32,7 @@ export function useMatchSocket({
   onMatchStatus,
 }: UseMatchSocketOptions) {
   const [status, setStatus] = useState<SocketStatus>("connecting");
-  const lastSeqRef = useRef(0);
+  const lastSeqRef = useRef(initialSince);
   const callbacksRef = useRef({
     onBall,
     onCommentaryUpdate,

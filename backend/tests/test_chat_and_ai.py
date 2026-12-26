@@ -34,7 +34,7 @@ async def test_gemini_api_key_is_sent_in_header_not_url(monkeypatch):
     monkeypatch.setattr(
         ai_service,
         "get_settings",
-        lambda: SimpleNamespace(gemini_api_key="test-secret", gemini_model="gemini-3.8-flash"),
+        lambda: SimpleNamespace(gemini_api_key="test-secret", gemini_model="gemini-3.8-flash", groq_api_key=""),
     )
     monkeypatch.setattr(ai_service.httpx, "AsyncClient", MockClient)
 
