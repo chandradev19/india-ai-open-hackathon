@@ -46,7 +46,44 @@ _COMPILED_BLOCKED = [re.compile(p, re.IGNORECASE) for p in _BLOCKED_PATTERNS]
 
 def is_gemini_configured() -> bool:
     s = get_settings()
-    return bool(s.gemini_api_key.strip() or s.openrouter_api_key.strip())
+    return bool(s.gemini_api_key.strip() or s.openrouter_api_key.strip() or s.groq_api_key.strip())
+
+
+async def _call_groq(prompt: str, system_instruction: str = "", timeout: float = 8.0) -> Optional[str]:
+    settings = get_settings()
+    api_key = settings.groq_api_key.strip()
+    if not api_key:
+        return None
+
+    messages = []
+    if system_instruction:
+        messages.append({"role": "system", "content": system_instruction})
+    messages.append({"role": "user", "content": prompt})
+
+    try:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            resp = await client.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                json={
+                    "model": settings.groq_model,
+                    "messages": messages,
+                    "temperature": 0.4,
+                    "max_tokens": 180,
+                },
+                headers={"Authorization": f"Bearer {api_key}"},
+            )
+            if resp.status_code != 200:
+                logger.warning("Groq API returned %s: %s", resp.status_code, resp.text[:200])
+                return None
+            data = resp.json()
+            choices = data.get("choices") or []
+            if not choices:
+                return None
+            text = (choices[0].get("message", {}).get("content") or "").strip()
+            return text or None
+    except Exception as exc:
+        logger.warning("Groq API call failed: %s", exc)
+        return None
 
 
 async def _call_openrouter(prompt: str, system_instruction: str = "", timeout: float = 8.0) -> Optional[str]:
@@ -92,6 +129,10 @@ async def _call_openrouter(prompt: str, system_instruction: str = "", timeout: f
 
 async def _call_gemini(prompt: str, system_instruction: str = "", timeout: float = 8.0) -> Optional[str]:
     settings = get_settings()
+    if settings.groq_api_key.strip():
+        groq_res = await _call_groq(prompt, system_instruction=system_instruction, timeout=timeout)
+        if groq_res:
+            return groq_res
     api_key = settings.gemini_api_key.strip()
     if not api_key:
         return await _call_openrouter(prompt, system_instruction=system_instruction, timeout=timeout)
@@ -536,7 +577,7 @@ async def answer_match_question(db: Session, match: Match, question: str) -> dic
                 "question": question,
                 "answer": ai_text,
                 "grounded": True,
-                "source": "gemini",
+                "source": "groq" if get_settings().groq_api_key.strip() else "gemini",
                 "stats_snapshot": {
                     "current_score": stats["current_score"],
                     "current_overs": stats["current_overs"],

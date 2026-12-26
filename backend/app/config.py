@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     openrouter_api_key: str = ""
     openrouter_model: str = "google/gemini-2.0-flash-exp:free"
 
+    groq_api_key: str = ""
+    groq_model: str = "llama-3.3-70b-versatile"
+
     simulator_enabled: bool = True
     simulator_interval_seconds: float = 3.0
     demo_match_id: str = "demo"
