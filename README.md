@@ -91,3 +91,28 @@ cd backend
 - Set env vars:
   - `NEXT_PUBLIC_API_URL=https://your-render-service.onrender.com`
   - `NEXT_PUBLIC_WS_URL=wss://your-render-service.onrender.com`
+
+## Feature Status
+
+| Requirement | Status | Implementation |
+| --- | --- | --- |
+| M1 Auth & Roles (`fan`, `admin`) | Complete | JWT + `bcrypt` in `backend/app/auth.py` |
+| M2 Live Feed & Scorecard | Complete | Continuous `demo` simulator (3s/ball), legal-ball overs |
+| M3 Realtime & Reconnect Replay | Complete | `/ws?matchId=demo&since=<seq>`, 50-client test `< 1s` |
+| M4 Over Predictions & Leaderboard | Complete | `0-5`, `6-10`, `11+`, locked on over start, `10/3/0` pts |
+| M5 Fan Chat & Moderation | Complete | 5 msgs / 10s (`429`), abuse blocked (`422`) |
+| M6 Grounded AI Commentary & Ask | Complete | Async ball commentary + DB-grounded Q&A |
+| G2 AI Innings Summary | Complete | 3 grounded highlights broadcast on innings end |
+| Bonus: Wicket Alerts, PWA, Voice | Complete | Browser Notification API, offline `/scorecard` SW, Voice Ask AI |
+
+## AI Usage Log
+
+- **Ball Commentary:** Asynchronous single-line broadcast commentary generated strictly from delivery data (non-blocking).
+- **Ask the Match:** Computes a live PostgreSQL statistical snapshot (`compute_match_stats`) and constrains LLM/local engine strictly to stored facts (refuses unstored questions).
+- **Chat Moderation:** Multi-layer moderation combining fast local safety rules + LLM classification, returning `HTTP 422` for blocked content.
+- **Providers Supported:** Groq (`openai/gpt-oss-20b`), Google Gemini (`gemini-3.8-flash`), and OpenRouter, with deterministic DB-grounded fallbacks.
+
+## Testing Log
+
+- `pytest -v` (`backend/tests/`): **15 / 15 passed**, including `test_50_simultaneous_websocket_clients_receive_ball_under_1s`.
+- `npx tsc --noEmit` & `npm run build` (`frontend/`): **0 errors** across all 14 routes.

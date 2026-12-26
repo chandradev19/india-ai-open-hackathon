@@ -33,6 +33,16 @@ flowchart LR
   WSMgr -->|Replay missed balls| DB
 ```
 
+## Data Model (PostgreSQL / SQLAlchemy)
+
+- `users` (`id`, `name`, `email` UNIQUE, `password_hash`, `role` IN `('fan','admin')`, `created_at`)
+- `matches` (`id`, `title`, `status`, `current_innings`, `is_simulating`, `last_seq`, `match_number`)
+- `innings` (`id`, `match_id` FK, `innings_number`, `batting_team`, `total_runs`, `wickets`, `legal_balls`, `target`, UNIQUE `(match_id, innings_number)`)
+- `balls` (`id`, `match_id` FK, `seq`, `innings`, `over`, `ball`, `runs`, `wicket`, `commentary`, UNIQUE `(match_id, seq)`)
+- `predictions` (`id`, `match_id` FK, `user_id` FK, `innings`, `over_number`, `bucket`, `points_awarded`, `is_scored`, UNIQUE `(match_id, user_id, innings, over_number)`)
+- `leaderboard` (`id`, `match_id` FK, `user_id` FK, `total_points`, `correct_predictions`, UNIQUE `(match_id, user_id)`)
+- `chat_messages` (`id`, `match_id` FK, `user_id` FK, `message`, `is_blocked`, `moderation_reason`, `created_at`)
+
 ## Key Architectural Decisions
 
 1. **Monotonic Sequence Numbers (`seq`):**
